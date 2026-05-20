@@ -1,0 +1,3603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ScamShield — AI Contact Protection</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#00e676; --green-dim:#00c853; --red:#ff3d3d;
+    --orange:#ff9100; --yellow:#ffd600; --blue:#40c4ff;
+    --purple:#c084fc; --purple-dim:#a855f7;
+    --bg:#0a0c0f; --bg2:#111418; --bg3:#181c22;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+    --text:#e8eaf0; --muted:rgba(232,234,240,0.45);
+    --mono:'IBM Plex Mono',monospace; --sans:'Syne',sans-serif;
+  }
+  /* ── PLATFORM THEMES ── */
+  /* WhatsApp (default) */
+  body { --accent:#00e676; --accent-dim:#00c853; --ph-bar:#075E54; --ph-chat:#111b21; --ph-bubble-in:#202c33; --ph-out:#005c4b; --ph-typebar:#202c33; --ph-inputbox:#2a3942; --ph-border:#2a2f38; --ph-send:#00e676; }
+  body[data-plat="discord"]   { --accent:#5865F2; --accent-dim:#4752C4; --ph-bar:#404EED; --ph-chat:#313338; --ph-bubble-in:#2b2d31; --ph-out:#4752C4; --ph-typebar:#383A40; --ph-inputbox:#1e1f22; --ph-border:#1e1f22; --ph-send:#5865F2; --bg:#0e0f13; --bg2:#16171c; --bg3:#1c1d23; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); }
+  body[data-plat="instagram"] { --accent:#E1306C; --accent-dim:#C13584; --ph-bar:#1a1a1a; --ph-chat:#000; --ph-bubble-in:#262626; --ph-out:#833ab4; --ph-typebar:#1a1a1a; --ph-inputbox:#262626; --ph-border:#363636; --ph-send:#E1306C; --bg:#0a0a0a; --bg2:#111; --bg3:#181818; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); }
+  body[data-plat="telegram"]  { --accent:#2AABEE; --accent-dim:#1a8fcc; --ph-bar:#1c2733; --ph-chat:#0e1621; --ph-bubble-in:#182533; --ph-out:#2b5278; --ph-typebar:#1c2733; --ph-inputbox:#242f3d; --ph-border:#2a3a4a; --ph-send:#2AABEE; --bg:#090d12; --bg2:#0e1318; --bg3:#13191f; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); }
+  body[data-plat="twitter"]   { --accent:#1D9BF0; --accent-dim:#1a8cd8; --ph-bar:#000; --ph-chat:#000; --ph-bubble-in:#16181c; --ph-out:#1D9BF0; --ph-typebar:#16181c; --ph-inputbox:#202327; --ph-border:#2f3336; --ph-send:#1D9BF0; --bg:#000; --bg2:#0a0a0a; --bg3:#111; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); }
+  body[data-plat="snapchat"]  { --accent:#FFFC00; --accent-dim:#e6e300; --ph-bar:#FFFC00; --ph-chat:#0a0a0a; --ph-bubble-in:#1a1a1a; --ph-out:#333; --ph-typebar:#111; --ph-inputbox:#1a1a1a; --ph-border:#2a2a2a; --ph-send:#FFFC00; --bg:#050505; --bg2:#0d0d0d; --bg3:#141414; --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12); }
+
+  /* theme-reactive elements */
+  body { transition: background 0.35s; }
+  .wa-bar     { background: var(--ph-bar) !important; transition: background 0.35s; }
+  .chat-area  { background: var(--ph-chat) !important; transition: background 0.35s; }
+  .bubble.in  { background: var(--ph-bubble-in) !important; transition: background 0.35s; }
+  .bubble.out { background: var(--ph-out) !important; transition: background 0.35s; }
+  .ph-type-bar{ background: var(--ph-typebar) !important; transition: background 0.35s; }
+  .ph-input   { background: var(--ph-inputbox) !important; transition: background 0.35s; }
+  .ph-send    { background: var(--ph-send) !important; transition: background 0.35s; }
+  .phone-frame{ border-color: var(--ph-border) !important; transition: border-color 0.35s; }
+  .dot        { background: var(--accent) !important; transition: background 0.35s; }
+  .logo-icon  { background: var(--accent) !important; transition: background 0.35s; }
+  .stab.active{ background: var(--accent) !important; border-color: var(--accent) !important; transition: all 0.35s; }
+  .btn-g      { background: var(--accent) !important; }
+  .btn-g:hover{ background: var(--accent-dim) !important; }
+  .ifield:focus{ border-color: var(--accent) !important; }
+  /* snapchat needs dark text on yellow */
+  body[data-plat="snapchat"] .ph-send { color: #000; }
+  body[data-plat="snapchat"] .stab.active { color: #000 !important; }
+  body[data-plat="snapchat"] .wa-name,
+  body[data-plat="snapchat"] .wa-sub { color: #000 !important; }
+  body[data-plat="snapchat"] .wa-bar span { color: rgba(0,0,0,0.6) !important; }
+
+  /* platform pill in topbar */
+  .plat-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 5px 6px 5px 10px;
+    transition: border-color 0.3s;
+  }
+  .plat-pill:hover { border-color: var(--accent); }
+  .plat-pill-label { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .plat-select {
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-family: var(--mono); font-size: 12px;
+    cursor: pointer; padding: 0; appearance: none; -webkit-appearance: none;
+  }
+  .plat-select option { background: #1c1d23; color: #e8eaf0; }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100;gap:12px;}
+  .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:-0.02em;}
+  .logo-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(0,230,118,0.35);transition:box-shadow 0.35s,background 0.35s;}
+  .logo-icon svg{width:18px;height:18px;}
+  .status-pill{font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border2);color:var(--muted);display:flex;align-items:center;gap:6px;background:var(--bg3);}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite;transition:background 0.35s;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .main{display:flex;flex:1;height:calc(100vh - 57px);overflow:hidden;}
+  @media(max-width:720px){
+    .main{flex-direction:column;height:auto;overflow:visible;}
+  }
+
+  /* LEFT */
+  .left{width:360px;flex-shrink:0;border-right:none;display:flex;flex-direction:column;align-items:center;padding:20px 16px;background:var(--bg);gap:14px;overflow-y:auto;}
+
+  /* DIVIDER */
+  .resize-handle {
+    width: 5px; flex-shrink: 0; cursor: col-resize; background: var(--border);
+    transition: background 0.15s; position: relative; z-index: 10;
+  }
+  .resize-handle:hover, .resize-handle.dragging { background: var(--accent); }
+  .resize-handle::after {
+    content: '⋮⋮'; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%); font-size: 10px; color: var(--muted);
+    letter-spacing: -2px; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  }
+  .resize-handle:hover::after { opacity: 1; }
+  .left::-webkit-scrollbar{width:3px;}
+  .left::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+  .phone-frame{width:min(310px,85vw);background:#0d1117;border-radius:38px;padding:10px;border:2px solid var(--ph-border,#2a2f38);box-shadow:0 0 0 1px rgba(255,255,255,0.04),0 20px 60px rgba(0,0,0,0.5);flex-shrink:0;transition:border-color 0.35s;}
+  .phone-screen{background:#0d1117;border-radius:30px;overflow:hidden;height:min(580px,72vh);display:flex;flex-direction:column;}
+
+  .wa-bar{background:#075E54;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .wa-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;transition:background 0.3s;}
+  .wa-name{font-size:13px;font-weight:500;color:#fff;font-family:var(--sans);}
+  .wa-sub{font-size:10px;color:rgba(255,255,255,0.55);font-family:var(--mono);}
+
+  .chat-area{flex:1;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:5px;background:#111b21;}
+  .chat-area::-webkit-scrollbar{width:3px;}
+  .chat-area::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px;}
+
+  .bubble{padding:7px 10px;border-radius:10px;font-size:11px;line-height:1.45;max-width:84%;font-family:var(--sans);animation:bubblePop 0.18s ease;}
+  @keyframes bubblePop{from{opacity:0;transform:scale(0.93)}to{opacity:1;transform:scale(1)}}
+  .bubble.in{background:#202c33;color:#e9edef;align-self:flex-start;border-bottom-left-radius:2px;}
+  .bubble.out{background:#005c4b;color:#e9edef;align-self:flex-end;border-bottom-right-radius:2px;}
+  .bubble-time{font-size:9px;color:rgba(255,255,255,0.3);margin-top:2px;text-align:right;font-family:var(--mono);}
+
+  /* scanner bar */
+  .scanner-bar{background:linear-gradient(135deg,#0d2b20,#0f1f17);border-top:1.5px solid var(--red);padding:8px 10px;cursor:pointer;flex-shrink:0;transition:background 0.2s,border-color 0.35s;}
+  .scanner-bar:hover{background:linear-gradient(135deg,#122e22,#142419);}
+  .s-row{display:flex;align-items:center;gap:8px;}
+  .s-title{font-size:11px;font-weight:700;color:#fff;font-family:var(--sans);}
+  .s-hint{font-size:10px;color:rgba(255,255,255,0.45);font-family:var(--mono);}
+  .risk-num{font-size:22px;font-weight:700;text-align:right;line-height:1;}
+  .risk-lbl{font-size:9px;color:rgba(255,255,255,0.4);font-family:var(--mono);text-align:right;}
+
+  /* monitoring ticker */
+  .mon-bar{background:rgba(64,196,255,0.1);border-top:1px solid rgba(64,196,255,0.25);padding:5px 10px;display:flex;align-items:center;gap:7px;flex-shrink:0;}
+  .mon-bar p{margin:0;font-size:10px;font-family:var(--mono);color:var(--blue);flex:1;}
+  .mon-count-lbl{font-size:10px;font-family:var(--mono);color:rgba(255,255,255,0.4);flex-shrink:0;}
+  .mon-prog-wrap{background:rgba(255,255,255,0.1);border-radius:3px;height:3px;margin:0 8px 4px;overflow:hidden;}
+  .mon-prog-bar{height:3px;border-radius:3px;background:var(--blue);transition:width 0.4s;}
+
+  /* expanded panel */
+  .exp-panel{background:#111827;padding:10px;flex-shrink:0;}
+  .flag-mini{display:flex;gap:6px;align-items:flex-start;padding:5px 7px;border-radius:0 6px 6px 0;margin-bottom:4px;}
+
+  /* phone banners */
+  .ph-banner{margin:6px;border-radius:10px;padding:9px 11px;flex-shrink:0;font-family:var(--sans);}
+  .ph-banner p{margin:0;}
+  .ph-banner .bt{font-size:11px;font-weight:700;margin-bottom:3px;}
+  .ph-banner .bb{font-size:10px;line-height:1.4;}
+  .ph-banner.suspended{background:rgba(255,61,61,0.1);border:1px solid rgba(255,61,61,0.3);}
+  .ph-banner.verified{background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.25);}
+
+  /* phone input bar */
+  .ph-type-bar{background:#202c33;padding:6px 7px;display:flex;align-items:flex-end;gap:5px;flex-shrink:0;border-top:1px solid rgba(255,255,255,0.05);}
+  .ph-input{flex:1;background:#2a3942;border:none;outline:none;border-radius:18px;padding:7px 12px;font-size:11px;color:#e9edef;font-family:var(--sans);resize:none;max-height:60px;line-height:1.4;}
+  .ph-input::placeholder{color:rgba(255,255,255,0.3);}
+  .ph-send{width:30px;height:30px;border-radius:50%;background:var(--green);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;transition:background 0.15s;}
+  .ph-send:hover{background:var(--green-dim);}
+  .ph-send:disabled{background:#2a3942;cursor:not-allowed;}
+
+  /* state tabs */
+  .state-tabs{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:100%;}
+  .stab{padding:5px 10px;border-radius:20px;font-size:10px;font-family:var(--mono);cursor:pointer;border:1px solid var(--border2);color:var(--muted);background:var(--bg3);transition:all 0.15s;}
+  .stab:hover{border-color:rgba(255,255,255,0.25);color:var(--text);}
+  .stab.active{background:var(--green);color:#000;border-color:var(--green);font-weight:500;}
+
+  /* RIGHT */
+  .right{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  @media(max-width:720px){.right{overflow:visible;height:auto;}}
+  .con-header{padding:18px 28px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .con-header h1{font-size:13px;font-weight:500;color:var(--muted);font-family:var(--mono);letter-spacing:0.05em;text-transform:uppercase;margin-bottom:4px;}
+  .con-header p{font-size:22px;font-weight:700;letter-spacing:-0.02em;}
+  .con-body{flex:1;overflow-y:auto;padding:20px 28px;display:flex;flex-direction:column;gap:16px;}
+  .con-body::-webkit-scrollbar{width:4px;}
+  .con-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+  .sec{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px 18px;}
+  .sec label{display:block;font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;}
+  .irow{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;}
+  .ifield{flex:1;min-width:150px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+  .ifield:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,230,118,0.08);}
+  .ifield::placeholder{color:var(--muted);}
+  textarea.ifield{min-height:90px;resize:vertical;line-height:1.5;font-size:12px;}
+
+  .btn{padding:10px 18px;border-radius:8px;font-family:var(--mono);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+  .btn-g{background:var(--accent);color:#000;box-shadow:0 0 18px rgba(0,230,118,0.25);} .btn-g:hover{background:var(--accent-dim);box-shadow:0 0 24px rgba(0,230,118,0.35);}
+  .btn-g:disabled{background:rgba(0,230,118,0.2);color:rgba(0,230,118,0.5);cursor:not-allowed;box-shadow:none;}
+  .btn-o{background:transparent;border:1px solid var(--border2);color:var(--text);} .btn-o:hover{border-color:rgba(255,255,255,0.3);background:var(--bg3);}
+  .btn-r{background:rgba(255,61,61,0.12);border:1px solid rgba(255,61,61,0.3);color:var(--red);} .btn-r:hover{background:rgba(255,61,61,0.2);}
+  .btn-b{background:rgba(64,196,255,0.1);border:1px solid rgba(64,196,255,0.3);color:var(--blue);} .btn-b:hover{background:rgba(64,196,255,0.18);}
+
+  .rcard{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;animation:fadeUp 0.3s ease;transition:border-color 0.2s;}
+  .rcard:hover{border-color:var(--border2);}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .rcard-hd{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .rcard-title{font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+  .rbadge{padding:3px 10px;border-radius:20px;font-family:var(--mono);font-size:12px;font-weight:500;}
+  .rcard-body{padding:16px 18px;display:flex;flex-direction:column;gap:10px;}
+
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;}
+  .sbox{background:var(--bg3);border-radius:8px;padding:10px 12px;border:1px solid var(--border);}
+  .slbl{font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;}
+  .sval{font-size:18px;font-weight:700;}
+
+  .fi{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:8px;border-left:2px solid transparent;}
+  .fi.high{background:rgba(255,61,61,0.06);border-left-color:var(--red);}
+  .fi.medium{background:rgba(255,145,0,0.06);border-left-color:var(--orange);}
+  .fi.low{background:rgba(255,214,0,0.06);border-left-color:var(--yellow);}
+  .fi-icon{font-size:16px;margin-top:1px;flex-shrink:0;}
+  .fi-title{font-size:12px;font-weight:500;margin-bottom:2px;}
+  .fi-desc{font-size:11px;color:var(--muted);line-height:1.4;font-family:var(--mono);}
+
+  .vbox{background:var(--bg3);border-radius:8px;padding:12px 14px;border:1px solid var(--border);}
+  .vlbl{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;}
+  .vtxt{font-size:13px;line-height:1.6;}
+
+  .pw{background:var(--bg3);border-radius:4px;height:4px;overflow:hidden;}
+  .pb{height:4px;border-radius:4px;transition:width 0.4s ease;background:var(--blue);}
+
+  .arow{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .logarea{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--muted);max-height:120px;overflow-y:auto;line-height:1.7;}
+  .logarea::-webkit-scrollbar{width:3px;}
+  .logarea::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+  .ll{display:flex;gap:10px;}
+  .lt{color:rgba(255,255,255,0.2);flex-shrink:0;}
+  .lg{color:var(--green);} .lr{color:var(--red);} .ly{color:var(--yellow);} .lb{color:var(--blue);}
+
+  .api-note{background:rgba(64,196,255,0.06);border:1px solid rgba(64,196,255,0.2);border-radius:8px;padding:10px 14px;font-size:12px;font-family:var(--mono);color:var(--blue);line-height:1.5;}
+
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,0.2);border-top-color:#000;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── NO-API ERROR MODAL ── */
+  #no-api-modal {
+    display: none; position: fixed; inset: 0; z-index: 99999;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+  }
+  #no-api-modal.open { display: flex; }
+  .no-api-box {
+    background: var(--bg2); border: 1px solid var(--red);
+    border-radius: 18px; padding: 28px 28px 24px;
+    max-width: 420px; width: 90%; box-shadow: 0 0 0 1px rgba(255,61,61,0.2), 0 20px 60px rgba(0,0,0,0.6);
+    animation: fadeUp 0.25s ease;
+  }
+  .no-api-icon { font-size: 36px; margin-bottom: 12px; }
+  .no-api-title { font-size: 18px; font-weight: 700; color: var(--red); margin-bottom: 8px; letter-spacing: -0.02em; }
+  .no-api-body { font-size: 13px; color: var(--muted); font-family: var(--mono); line-height: 1.65; margin-bottom: 20px; }
+  .no-api-body strong { color: var(--text); }
+  .no-api-footer { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ── MONITORING ALERT TOAST ── */
+  #mon-alert-toast {
+    display: none; position: fixed; top: 70px; right: 20px; z-index: 99998;
+    background: var(--bg2); border: 1px solid var(--blue);
+    border-radius: 14px; padding: 14px 18px; max-width: 320px;
+    box-shadow: 0 0 0 1px rgba(64,196,255,0.15), 0 12px 40px rgba(0,0,0,0.5);
+    animation: toastIn 0.3s ease; font-family: var(--mono);
+  }
+  #mon-alert-toast.show { display: flex; align-items: flex-start; gap: 12px; }
+  @keyframes toastIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+  .toast-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+  .toast-body { flex: 1; }
+  .toast-title { font-size: 13px; font-weight: 700; color: var(--blue); margin-bottom: 3px; }
+  .toast-msg { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .toast-close { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; flex-shrink: 0; padding: 0; line-height: 1; }
+  .toast-close:hover { color: var(--text); }
+
+  .hidden{display:none!important;}
+
+  .callout{border-radius:10px;padding:12px 16px;}
+  .callout.v{background:rgba(0,230,118,0.07);border:1px solid rgba(0,230,118,0.25);}
+  .callout.s{background:rgba(255,61,61,0.07);border:1px solid rgba(255,61,61,0.25);}
+  .ctitle{font-size:14px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:8px;}
+  .cbody{font-size:12px;color:var(--muted);line-height:1.5;font-family:var(--mono);}
+  .cwarn{margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(255,214,0,0.08);border-left:2px solid var(--yellow);font-size:11px;color:var(--yellow);font-family:var(--mono);}
+
+  /* ── MIC BUTTON ── */
+  .mic-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+    flex-shrink: 0; transition: all 0.2s; background: var(--bg3);
+    border: 1px solid var(--border2); color: var(--muted);
+  }
+  .mic-btn:hover { border-color: var(--accent); color: var(--text); }
+  .mic-btn.listening {
+    background: rgba(255,61,61,0.2); border-color: var(--red); color: var(--red);
+    animation: micPulse 1s ease-in-out infinite;
+  }
+  @keyframes micPulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,61,61,0.4)} 50%{box-shadow:0 0 0 6px rgba(255,61,61,0)} }
+
+  /* ── RECENT CHATS PANEL ── */
+  .chats-panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 320px; z-index: 200;
+    background: var(--bg2); border-left: 1px solid var(--border2);
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform 0.3s ease;
+    box-shadow: -8px 0 40px rgba(0,0,0,0.4);
+  }
+  .chats-panel.open { transform: translateX(0); }
+  .chats-panel-hd {
+    padding: 18px 16px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .chats-panel-hd h2 { font-size: 14px; font-weight: 700; }
+  .chats-panel-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .chats-panel-body::-webkit-scrollbar { width: 3px; }
+  .chats-panel-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  .chat-item {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; cursor: pointer; transition: all 0.15s; position: relative;
+  }
+  .chat-item:hover { border-color: var(--accent); background: var(--bg); }
+  .chat-item-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .chat-item-meta { font-size: 10px; font-family: var(--mono); color: var(--muted); margin-bottom: 4px; }
+  .chat-item-preview { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-item-risk { position: absolute; top: 10px; right: 10px; font-size: 10px; font-family: var(--mono); font-weight: 600; padding: 2px 7px; border-radius: 20px; }
+  .chat-item-del { position: absolute; bottom: 8px; right: 10px; background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+  .chat-item:hover .chat-item-del { opacity: 1; }
+  .chats-empty { text-align: center; padding: 40px 20px; font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .chats-panel-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* ────────────────────────────────────
+     MOBILE — core fixes
+  ──────────────────────────────────── */
+  @media(max-width:720px){
+    /* Left panel goes full-width, stacks above console */
+    .left{
+      width:100% !important; border-right:none;
+      border-bottom:1px solid var(--border);
+      height:auto; padding:12px 10px; gap:10px;
+      overflow-y:visible;
+    }
+    /* Divider hidden on mobile */
+    .resize-handle{ display:none; }
+
+    /* Console scrolls naturally on mobile */
+    .con-body{ padding:12px 14px; gap:12px; overflow-y:visible; }
+
+    /* Phone frame scales down */
+    .phone-frame{ width:min(280px,88vw) !important; }
+    .phone-screen{ height:min(420px,58vh) !important; }
+
+    /* Topbar */
+    .topbar{ padding:10px 12px; gap:8px; }
+    .logo{ font-size:15px; }
+    .logo-icon{ width:28px; height:28px; }
+    .status-pill{ display:none; }
+
+    /* Buttons wrap and stretch */
+    .irow{ flex-wrap:wrap; }
+    .btn{ padding:10px 14px; font-size:11px; }
+    .btn-g#scan-btn{ width:100%; justify-content:center; }
+
+    /* Form fields full width */
+    .ifield{ min-width:0; width:100%; }
+
+    /* Sections */
+    .sec{ padding:13px 14px; }
+
+    /* Chats panel slides up from bottom on mobile */
+    .chats-panel{
+      width:100%; left:0; right:0; top:auto; bottom:0; height:72vh;
+      border-left:none; border-top:1px solid var(--border2);
+      transform:translateY(100%); border-radius:18px 18px 0 0;
+    }
+    .chats-panel.open{ transform:translateY(0); }
+
+    /* About panel full-width */
+    .about-panel{ width:100% !important; }
+
+    /* Onboarding */
+    .onboard-card{ border-radius:14px; max-height:90vh; overflow-y:auto; }
+    .onboard-body{ padding:14px 16px; gap:8px; }
+    .onboard-hero{ padding:22px 16px 16px; }
+    .onboard-title{ font-size:18px; }
+    .onboard-footer{ padding:12px 16px 16px; }
+    .provider-choice{ gap:6px; }
+    .provider-card{ padding:10px 12px; }
+
+    /* Hint tooltips reposition */
+    .hint-tooltip{ left:0; transform:none; width:200px; }
+  }
+
+  @media(max-width:860px){
+    .status-pill{ display:none; }
+  }
+
+  @media(max-width:400px){
+    .topbar-utils{ gap:4px; }
+    .icon-btn{ width:28px; height:28px; font-size:12px; border-radius:7px; }
+    .logo span{ display:none; }
+  }
+
+  /* ── ONBOARDING OVERLAY ── */
+  .onboard-overlay {
+    position: fixed; inset: 0; z-index: 10100;
+    background: rgba(0,0,0,0.82); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .onboard-card {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 20px; width: min(560px, 94vw);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    overflow: hidden;
+  }
+  .onboard-step { display: none; flex-direction: column; }
+  .onboard-step.active { display: flex; }
+  .onboard-hero {
+    background: linear-gradient(135deg, #0d2b20, #0a1a14);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 28px 24px; text-align: center;
+  }
+  .onboard-icon { font-size: 48px; margin-bottom: 12px; }
+  .onboard-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .onboard-sub { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .onboard-body { padding: 22px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .onboard-step-item {
+    display: flex; gap: 14px; align-items: flex-start;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .onboard-step-num {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent);
+    color: #000; font-size: 12px; font-weight: 700; display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+  .onboard-step-text { font-size: 12px; line-height: 1.6; font-family: var(--mono); color: var(--muted); }
+  .onboard-step-text strong { color: var(--text); font-size: 13px; display: block; margin-bottom: 2px; }
+  .onboard-step-text a { color: var(--accent); text-decoration: none; }
+  .onboard-step-text a:hover { text-decoration: underline; }
+  .onboard-footer {
+    padding: 16px 28px 22px; display: flex; align-items: center;
+    justify-content: space-between; border-top: 1px solid var(--border); gap: 12px;
+  }
+  .onboard-dots { display: flex; gap: 5px; }
+  .onboard-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--border2); transition: background 0.2s, width 0.2s;
+  }
+  .onboard-dot.active { background: var(--accent); width: 18px; border-radius: 3px; }
+  .onboard-nav { display: flex; gap: 8px; }
+  .provider-choice {
+    display: flex; gap: 8px; flex-direction: column;
+  }
+  .provider-card {
+    display: flex; gap: 12px; align-items: center; padding: 12px 14px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .provider-card:hover { border-color: var(--accent); background: var(--bg); }
+  .provider-card .pc-icon { font-size: 22px; flex-shrink: 0; }
+  .provider-card .pc-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .provider-card .pc-desc { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .provider-card .pc-link { font-size: 11px; color: var(--accent); font-family: var(--mono); margin-top: 2px; }
+
+  /* ── INLINE HINTS ── */
+  .hint-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(64,196,255,0.08); border: 1px solid rgba(64,196,255,0.2);
+    border-radius: 20px; padding: 3px 10px; font-family: var(--mono);
+    font-size: 10px; color: var(--blue); cursor: pointer;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .hint-badge:hover { background: rgba(64,196,255,0.15); border-color: rgba(64,196,255,0.4); }
+  .hint-tooltip {
+    position: absolute; z-index: 500; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%); background: var(--bg2);
+    border: 1px solid var(--border2); border-radius: 10px;
+    padding: 10px 14px; width: 220px; font-family: var(--mono);
+    font-size: 11px; color: var(--text); line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); pointer-events: none;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .hint-tooltip::after {
+    content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: var(--border2);
+  }
+  .hint-wrap { position: relative; display: inline-flex; }
+  .hint-wrap:hover .hint-tooltip { opacity: 1; }
+
+  /* ── IMPORT MODAL ── */
+  .import-tab-bar { display:flex; gap:4px; margin-bottom:14px; background:var(--bg3); border-radius:10px; padding:4px; }
+  .import-tab {
+    flex:1; padding:7px 10px; border-radius:7px; border:none; cursor:pointer;
+    font-family:var(--mono); font-size:11px; font-weight:500;
+    background:transparent; color:var(--muted); transition:all 0.2s; text-align:center;
+  }
+  .import-tab.active { background:var(--accent); color:#000; }
+  .import-panel { display:none; flex-direction:column; gap:10px; }
+  .import-panel.active { display:flex; }
+  .import-dropzone {
+    border:2px dashed var(--border2); border-radius:12px; padding:28px 20px;
+    text-align:center; cursor:pointer; transition:all 0.2s; position:relative;
+  }
+  .import-dropzone:hover, .import-dropzone.drag-over { border-color:var(--accent); background:rgba(0,230,118,0.04); }
+  .import-dropzone input[type=file] { position:absolute;inset:0;opacity:0;cursor:pointer; }
+  .import-dropzone .dz-icon { font-size:32px; margin-bottom:8px; }
+  .import-dropzone .dz-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+  .import-dropzone .dz-sub { font-size:11px; font-family:var(--mono); color:var(--muted); }
+  .import-preview {
+    background:var(--bg3); border:1px solid var(--border); border-radius:10px;
+    padding:12px 14px; display:none; flex-direction:column; gap:6px;
+  }
+  .import-preview.visible { display:flex; }
+  .import-field-row { display:flex; gap:8px; align-items:center; }
+  .import-field-label { font-family:var(--mono); font-size:10px; color:var(--muted); width:80px; flex-shrink:0; }
+  .import-field-val { font-size:12px; font-family:var(--mono); color:var(--text); flex:1; }
+
+  /* ── COLLAPSIBLE SECTIONS ── */
+  .sec-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+    padding: 2px 0; gap: 8px;
+  }
+  .sec-hd:hover .sec-toggle { color: var(--text); }
+  .sec-hd label { cursor: pointer; margin-bottom: 0 !important; flex: 1; pointer-events: none; }
+  .sec-toggle {
+    width: 22px; height: 22px; border-radius: 6px; display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0;
+    color: var(--muted); background: var(--bg3); border: 1px solid var(--border);
+    font-size: 10px; transition: all 0.2s; font-family: var(--mono);
+  }
+  .sec-body { overflow: hidden; transition: max-height 0.3s ease, opacity 0.25s ease; }
+  .sec-body.collapsed { max-height: 0 !important; opacity: 0; pointer-events: none; }
+  .sec.collapsed > .sec-hd .sec-toggle { color: var(--accent); border-color: var(--accent); background: rgba(0,230,118,0.08); }
+  body.light-mode {
+    --bg:#f0f2f5; --bg2:#ffffff; --bg3:#e8eaed;
+    --border:rgba(0,0,0,0.09); --border2:rgba(0,0,0,0.15);
+    --text:#1a1c20; --muted:rgba(26,28,32,0.5);
+  }
+  body.light-mode .topbar { background: #ffffff; border-bottom-color: rgba(0,0,0,0.1); }
+  body.light-mode .left   { background: #f0f2f5; }
+  body.light-mode .right  { background: #f7f8fa; }
+  body.light-mode .con-body { background: #f7f8fa; }
+  body.light-mode .sec   { background: #ffffff; }
+  body.light-mode .ifield { background: #f0f2f5; color: #1a1c20; }
+  body.light-mode .logarea { background: #f0f2f5; }
+  body.light-mode .plat-pill { background: #e8eaed; }
+  body.light-mode .status-pill { background: #e8eaed; }
+  body.light-mode .rcard { background: #ffffff; }
+  body.light-mode .sbox  { background: #f0f2f5; }
+  body.light-mode .vbox  { background: #f0f2f5; }
+  body.light-mode .stab  { background: #e8eaed; }
+  body.light-mode .api-note { background: rgba(64,196,255,0.08); }
+  /* Phone background in light mode */
+  body.light-mode .phone-frame { background: #d0d5dd !important; border-color: #b0b8c8 !important; }
+  body.light-mode .phone-screen { background: #e8ecf0 !important; }
+  body.light-mode[data-plat="whatsapp"] .chat-area  { background: #dfe7ec !important; }
+  body.light-mode[data-plat="discord"]  .chat-area  { background: #e9eaed !important; }
+  body.light-mode[data-plat="instagram"] .chat-area  { background: #fafafa !important; }
+  body.light-mode[data-plat="telegram"] .chat-area  { background: #dce7f0 !important; }
+  body.light-mode[data-plat="twitter"]  .chat-area  { background: #f0f4f8 !important; }
+  body.light-mode[data-plat="snapchat"] .chat-area  { background: #f5f5f0 !important; }
+  body.light-mode .chat-area { background: #dfe7ec !important; }
+  body.light-mode .bubble.in  { background: #ffffff !important; color: #1a1c20 !important; }
+  body.light-mode .bubble.out { background: #dcf8c6 !important; color: #1a1c20 !important; }
+  body.light-mode .wa-bar { filter: brightness(1.15); }
+  body.light-mode .ph-type-bar { background: #f0f2f5 !important; }
+  body.light-mode .ph-input { background: #ffffff !important; color: #1a1c20 !important; }
+  body.light-mode .bubble-time { color: rgba(0,0,0,0.35) !important; }
+  body.light-mode .resize-handle { background: rgba(0,0,0,0.1); }
+
+  /* ── MOBILE / RESPONSIVE ── */
+  @media(max-width:860px){
+    .status-pill { display: none; }
+    .plat-pill-label { display: none; }
+    .topbar { padding: 10px 16px; gap: 8px; }
+  }
+  @media(max-width:720px){
+    /* Stack layout vertically */
+    .main { flex-direction: column; height: auto; overflow: visible; }
+    .left {
+      width: 100% !important; border-right: none;
+      border-bottom: 1px solid var(--border);
+      height: auto; padding: 14px 12px; gap: 10px;
+    }
+    .resize-handle { display: none; }
+    .right { height: auto; min-height: 60vh; }
+    .con-body { padding: 14px 16px; gap: 12px; }
+
+    /* Phone frame sizing on mobile */
+    .phone-frame { width: min(300px, 90vw) !important; }
+    .phone-screen { height: min(440px, 60vh) !important; }
+
+    /* Topbar compaction */
+    .topbar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+    .logo { font-size: 16px; }
+    .logo-icon { width: 30px; height: 30px; }
+
+    /* Buttons wrap nicely */
+    .irow { flex-wrap: wrap; gap: 6px; }
+    .btn  { padding: 9px 14px; font-size: 11px; }
+
+    /* Form fields go full width */
+    .ifield { min-width: 100%; }
+    .sec { padding: 14px; }
+
+    /* Chats panel full-width on mobile */
+    .chats-panel { width: 100%; left: 0; border-left: none; border-top: 1px solid var(--border2); top: auto; bottom: 0; height: 70vh; transform: translateY(100%); }
+    .chats-panel.open { transform: translateY(0); }
+
+    /* About panel full-width */
+    .about-panel { width: 100% !important; }
+
+    /* Onboarding card full width */
+    .onboard-card { border-radius: 14px; }
+    .onboard-body { padding: 16px; gap: 10px; }
+    .onboard-hero { padding: 24px 16px 18px; }
+    .onboard-title { font-size: 18px; }
+    .onboard-footer { padding: 12px 16px 16px; }
+    .provider-choice { gap: 6px; }
+    .provider-card { padding: 10px 12px; }
+
+    /* Hint tooltips — adjust position on mobile */
+    .hint-tooltip { left: 0; transform: none; width: 200px; }
+
+    /* Scan buttons stack */
+    #scan-btn { width: 100%; justify-content: center; }
+  }
+  @media(max-width:400px){
+    .topbar-utils { gap: 4px; }
+    .icon-btn { width: 30px; height: 30px; font-size: 13px; border-radius: 7px; }
+    .logo-icon { display: none; }
+  }
+  .phone-fullscreen-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+  }
+  .phone-fullscreen-overlay.active { display: flex; }
+  .phone-fullscreen-overlay .phone-frame {
+    width: min(380px, 92vw);
+    transform: scale(1);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 40px 100px rgba(0,0,0,0.7);
+  }
+  .phone-fullscreen-overlay .phone-screen {
+    height: min(720px, 88vh);
+  }
+  .fs-close-btn {
+    position: absolute; top: 20px; right: 20px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; border-radius: 50%; width: 36px; height: 36px;
+    font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .fs-close-btn:hover { background: rgba(255,255,255,0.2); }
+
+  /* ── RESPONSE MODE SWITCH ── */
+  .resp-mode-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 12px; padding: 8px 12px; width: 100%;
+    gap: 10px; transition: background 0.3s;
+  }
+  .resp-mode-label { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .mode-toggle-wrap { display: flex; background: var(--bg); border-radius: 8px; padding: 3px; gap: 2px; border: 1px solid var(--border); }
+  .mode-btn {
+    padding: 5px 12px; border-radius: 6px; border: none; cursor: pointer;
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    transition: all 0.2s; background: transparent; color: var(--muted);
+  }
+  .mode-btn.active { background: var(--accent); color: #000; }
+
+  /* ── AI PERSONALITY SELECTOR ── */
+  .personality-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 12px; padding: 8px 12px; width: 100%;
+    transition: background 0.3s;
+  }
+  .personality-label { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .personality-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pers-pill {
+    padding: 4px 11px; border-radius: 20px; border: 1px solid var(--border2);
+    font-family: var(--mono); font-size: 10px; cursor: pointer;
+    color: var(--muted); background: var(--bg); transition: all 0.2s;
+  }
+  .pers-pill:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+  .pers-pill.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+  /* ── SCAN MODE SELECTOR ── */
+  .scan-mode-bar {
+    display: flex; flex-direction: column; gap: 8px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 12px; padding: 10px 12px; width: 100%;
+  }
+  .scan-mode-label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .scan-mode-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .scan-mode-pill {
+    flex: 1; min-width: 80px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border2); font-family: var(--mono); font-size: 10px;
+    cursor: pointer; color: var(--muted); background: var(--bg);
+    transition: all 0.2s; text-align: center; line-height: 1.4;
+  }
+  .scan-mode-pill:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+  .scan-mode-pill.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+  .scan-mode-desc { font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.5; }
+
+  /* ── AI TIP BUBBLE ── */
+  .ai-tip-wrap {
+    width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center;
+  }
+  .ai-tip-bubble {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 14px; padding: 10px 14px;
+    width: 100%; position: relative;
+    transition: background 0.3s, border-color 0.3s;
+    animation: tipPulse 4s ease-in-out infinite;
+  }
+  .ai-tip-bubble::before {
+    content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 12px; background: var(--bg3);
+    border-left: 1px solid var(--border2); border-top: 1px solid var(--border2);
+    transform: translateX(-50%) rotate(45deg);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  @keyframes tipPulse { 0%,100%{box-shadow:0 0 0 0 rgba(0,230,118,0)} 50%{box-shadow:0 0 0 3px rgba(0,230,118,0.1)} }
+  .tip-header { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .tip-icon { font-size: 14px; }
+  .tip-title { font-family: var(--mono); font-size: 10px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .tip-text { font-family: var(--sans); font-size: 11px; color: var(--text); line-height: 1.5; }
+  .tip-text strong { color: var(--accent); }
+  .tip-dots { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
+  .tip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border2); cursor: pointer; transition: background 0.2s; }
+  .tip-dot.active { background: var(--accent); }
+
+  /* ── TOPBAR UTILS ── */
+  .topbar-utils { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .icon-btn:hover { border-color: var(--accent); background: var(--bg2); }
+  .icon-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  /* ── RESULTS POPUP ── */
+  .results-popup-overlay {
+    position: fixed; inset: 0; z-index: 9000;
+    background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.2s ease;
+  }
+  .results-popup {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 20px; width: min(480px, 96vw);
+    max-height: 88vh; overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    animation: popUp 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popUp { from{opacity:0;transform:scale(0.92) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .results-popup-hd {
+    padding: 20px 22px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .results-popup-score {
+    font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -0.03em;
+  }
+  .results-popup-body { padding: 16px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .results-popup-flag {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; border-radius: 10px; border-left: 3px solid;
+  }
+  .results-popup-footer {
+    padding: 14px 22px 18px; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .results-popup-footer .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .never-again-row {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted); cursor: pointer;
+  }
+  .never-again-row input { cursor: pointer; accent-color: var(--accent); width: 14px; height: 14px; }
+  .never-again-row:hover { color: var(--text); }
+
+  .about-panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 380px; z-index: 300;
+    background: var(--bg2); border-left: 1px solid var(--border2);
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: -12px 0 50px rgba(0,0,0,0.5);
+  }
+  .about-panel.open { transform: translateX(0); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon" id="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    ScamShield
+  </div>
+  <div class="plat-pill">
+    <span class="plat-pill-label">Platform</span>
+    <select class="plat-select" id="plat-select" onchange="setPlatform(this.value)">
+      <option value="whatsapp">💬 WhatsApp</option>
+      <option value="discord">🎮 Discord</option>
+      <option value="instagram">📸 Instagram</option>
+      <option value="telegram">✈️ Telegram</option>
+      <option value="twitter">🐦 X / Twitter</option>
+      <option value="snapchat">👻 Snapchat</option>
+    </select>
+  </div>
+  <div class="status-pill"><div class="dot"></div>System Active</div>
+  <div class="topbar-utils">
+    <button class="icon-btn" id="chats-btn" onclick="toggleChatsPanel()" title="Conversation History">🗂️</button>
+    <button class="icon-btn" onclick="openShareModal(null,null)" title="Export & Share">📤</button>
+    <button class="icon-btn" onclick="openAbout()" title="About ScamShield">ℹ️</button>
+    <button class="icon-btn" id="light-mode-btn" onclick="toggleLightMode()" title="Toggle Display Mode">☀️</button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ══ FULLSCREEN OVERLAY ══ -->
+<div class="phone-fullscreen-overlay" id="ph-fullscreen-overlay">
+  <button class="fs-close-btn" onclick="closeFullscreen()" title="Close fullscreen">✕</button>
+  <div id="ph-fullscreen-inner"></div>
+</div>
+
+  <!-- ══ LEFT: LIVE PHONE ══ -->
+  <div class="left" id="left-panel">
+    <div class="phone-frame">
+      <div class="phone-screen">
+
+        <div class="wa-bar">
+          <span style="font-size:14px;color:rgba(255,255,255,0.7);">&#8592;</span>
+          <div class="wa-avatar" id="ph-avatar" style="background:#444;">?</div>
+          <div style="flex:1;">
+            <div class="wa-name" id="ph-name">+27 82 555 0192</div>
+            <div class="wa-sub" id="ph-sub">Unverified Contact</div>
+          </div>
+          <span style="font-size:16px;color:rgba(255,255,255,0.5);">&#8942;</span>
+        </div>
+
+        <div class="chat-area" id="chat-area"></div>
+
+        <!-- monitoring ticker -->
+        <div class="mon-bar hidden" id="mon-bar">
+          <span style="font-size:12px;">🔍</span>
+          <p>Analysing conversation...</p>
+          <span class="mon-count-lbl" id="mon-count">0/–</span>
+        </div>
+        <div class="mon-prog-wrap hidden" id="mon-prog-wrap">
+          <div class="mon-prog-bar" id="mon-prog-bar" style="width:0%;"></div>
+        </div>
+
+        <!-- decision hint toast -->
+        <div id="decision-hint" class="hidden" style="background:rgba(255,61,61,0.92);color:#fff;font-size:10px;font-family:var(--mono);padding:5px 10px;text-align:center;flex-shrink:0;">
+          ⚠️ Please review the security report above before proceeding
+        </div>
+        <!-- scanner bar -->
+        <div id="ph-scanner" class="hidden">
+          <div class="scanner-bar" onclick="phoneToggleExpand()">
+            <div class="s-row">
+              <span style="font-size:18px;">🛡️</span>
+              <div style="flex:1;">
+                <p class="s-title">Unknown Contact Detected</p>
+                <p class="s-hint">Tap to view security analysis</p>
+              </div>
+              <div>
+                <div class="risk-num" id="ph-risk-num" style="color:var(--red);">–%</div>
+                <div class="risk-lbl">risk</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- expanded panel -->
+        <div id="ph-expanded" class="hidden">
+          <div class="exp-panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+              <span style="font-size:11px;font-weight:700;color:#fff;font-family:var(--sans);">🛡️ ScamShield report</span>
+              <span id="ph-badge" style="background:rgba(255,61,61,0.15);border:1px solid var(--red);border-radius:20px;padding:2px 8px;font-size:10px;color:#ff7070;font-family:var(--mono);">–% risk</span>
+            </div>
+            <div id="ph-flags-list" style="display:flex;flex-direction:column;gap:3px;margin-bottom:7px;"></div>
+            <!-- risk overview stats in popup -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px;">
+              <div style="background:rgba(255,255,255,0.05);border-radius:6px;padding:5px 7px;">
+                <p style="margin:0;font-size:9px;color:rgba(255,255,255,0.4);font-family:var(--mono);">Risk score</p>
+                <p style="margin:0;font-size:15px;font-weight:700;" id="ph-stat-score">–</p>
+              </div>
+              <div style="background:rgba(255,255,255,0.05);border-radius:6px;padding:5px 7px;">
+                <p style="margin:0;font-size:9px;color:rgba(255,255,255,0.4);font-family:var(--mono);">Scam type</p>
+                <p style="margin:0;font-size:10px;font-weight:600;line-height:1.2;" id="ph-stat-type">–</p>
+              </div>
+              <div style="background:rgba(255,255,255,0.05);border-radius:6px;padding:5px 7px;">
+                <p style="margin:0;font-size:9px;color:rgba(255,255,255,0.4);font-family:var(--mono);">Flags found</p>
+                <p style="margin:0;font-size:15px;font-weight:700;" id="ph-stat-flags">–</p>
+              </div>
+              <div style="background:rgba(255,255,255,0.05);border-radius:6px;padding:5px 7px;">
+                <p style="margin:0;font-size:9px;color:rgba(255,255,255,0.4);font-family:var(--mono);">Suspend?</p>
+                <p style="margin:0;font-size:11px;font-weight:700;" id="ph-stat-suspend">–</p>
+              </div>
+            </div>
+            <div style="margin-bottom:7px;">
+              <div style="display:flex;justify-content:space-between;font-size:9px;font-family:var(--mono);color:rgba(255,255,255,0.3);margin-bottom:3px;">
+                <span>Overall risk</span><span id="ph-stat-score-lbl">–%</span>
+              </div>
+              <div style="background:rgba(255,255,255,0.1);border-radius:3px;height:3px;overflow:hidden;">
+                <div id="ph-stat-prog" style="height:3px;border-radius:3px;width:0%;transition:width 0.5s ease;"></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <button onclick="dismissWarning()" style="background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);border-radius:7px;padding:6px 8px;font-size:10px;color:var(--green);cursor:pointer;text-align:left;font-family:var(--sans);">✅ I recognise this contact — dismiss warning</button>
+              <button onclick="startMonitoring()" style="background:rgba(64,196,255,0.1);border:1px solid rgba(64,196,255,0.3);border-radius:7px;padding:6px 8px;font-size:10px;color:var(--blue);cursor:pointer;text-align:left;font-family:var(--sans);">🔍 Begin AI conversation analysis (10–50 messages)</button>
+              <button onclick="openFullReport()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:7px;padding:6px 8px;font-size:10px;color:rgba(255,255,255,0.5);cursor:pointer;text-align:left;font-family:var(--sans);">📋 View full security report →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- suspended -->
+        <div id="ph-suspended" class="ph-banner suspended hidden">
+          <p class="bt" style="color:var(--red);">Account Suspended</p>
+          <p class="bb" style="color:rgba(255,255,255,0.5);">This account has been flagged by multiple users and temporarily suspended pending identity verification. The account holder must contact the platform safety team within 48 hours to reinstate access.</p>
+        </div>
+
+        <!-- verified -->
+        <div id="ph-verified" class="ph-banner verified hidden">
+          <p class="bt" id="ph-verified-title" style="color:var(--green);">✅ Identity verified by WhatsApp Safety</p>
+          <p class="bb" style="color:rgba(255,255,255,0.5);">This contact has been verified by the platform safety team. Exercise standard caution — never share one-time passwords, PINs, or sensitive personal information.</p>
+        </div>
+
+        <!-- live type bar -->
+        <div class="ph-type-bar" id="ph-type-bar">
+          <button class="mic-btn" id="mic-btn" onclick="toggleMic()" title="Listen via microphone">🎙️</button>
+          <textarea class="ph-input" id="ph-input" rows="1" placeholder="Message..." onkeydown="phKeydown(event)" oninput="autoResize(this)"></textarea>
+          <button class="ph-send" id="ph-send" onclick="phSend()">&#10148;</button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="state-tabs">
+      <div class="stab active" id="tab-chat" onclick="tabChat()">💬 Live Chat</div>
+      <div class="stab" id="tab-sus" onclick="tabSuspended()">🚫 Suspend Account</div>
+      <div class="stab" id="tab-ver" onclick="tabVerified()">✅ Mark Verified</div>
+      <div class="stab" id="tab-clr" onclick="clearChat()">🗑 Clear Chat</div>
+    </div>
+
+    <!-- ── RESPONSE MODE SWITCH ── -->
+    <div class="resp-mode-bar">
+      <span class="resp-mode-label">Response Mode
+        <span class="hint-wrap" style="margin-left:4px;">
+          <span class="hint-badge" style="font-size:9px;padding:2px 7px;">❓</span>
+          <span class="hint-tooltip" style="bottom:calc(100% + 10px);">AI Auto: the phone simulates an AI-driven contact to help you practise identifying suspicious behaviour. Manual: you control both sides of the conversation for demonstration purposes.</span>
+        </span>
+      </span>
+      <div class="mode-toggle-wrap">
+        <button class="mode-btn active" id="mode-ai" onclick="setMode('ai')">AI Simulation</button>
+        <button class="mode-btn" id="mode-manual" onclick="setMode('manual')">Manual Input</button>
+      </div>
+    </div>
+
+    <!-- ── AI PERSONALITY ── -->
+    <div class="personality-bar" id="personality-bar">
+      <span class="personality-label">AI Persona</span>
+      <div class="personality-pills">
+        <div class="pers-pill active" id="pers-scammer" onclick="setPersonality('scammer')">💰 Scammer</div>
+        <div class="pers-pill" id="pers-suspicious" onclick="setPersonality('suspicious')">🤔 Suspicious Contact</div>
+        <div class="pers-pill" id="pers-normal" onclick="setPersonality('normal')">😊 Legitimate Contact</div>
+      </div>
+    </div>
+
+    <!-- ── MANUAL SENDER TOGGLE ── -->
+    <div id="manual-sender-bar" style="display:none;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:8px 12px;width:100%;gap:10px;">
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;">Composing as</span>
+      <div style="display:flex;background:var(--bg);border-radius:8px;padding:3px;gap:2px;border:1px solid var(--border);flex:1;max-width:220px;">
+        <button class="mode-btn active" id="ms-you" onclick="setManualSender('you')" style="flex:1;font-size:11px;">👤 You</button>
+        <button class="mode-btn" id="ms-them" onclick="setManualSender('them')" style="flex:1;font-size:11px;">❓ Unknown Contact</button>
+      </div>
+    </div>
+
+    <!-- ── FULLSCREEN BUTTON ── -->
+    <button class="btn btn-o" style="width:100%;justify-content:center;gap:8px;" onclick="openFullscreen()">⛶ Fullscreen View</button>
+
+    <!-- ── SCAN MODE ── -->
+    <div class="scan-mode-bar">
+      <span class="scan-mode-label">Scan Mode</span>
+      <div class="scan-mode-pills">
+        <div class="scan-mode-pill active" id="smode-all" onclick="setScanMode('all')">🛡️ All<br>Threats</div>
+        <div class="scan-mode-pill" id="smode-scam" onclick="setScanMode('scam')">💰 Financial<br>Fraud</div>
+        <div class="scan-mode-pill" id="smode-safety" onclick="setScanMode('safety')">💜 Online<br>Safety</div>
+      </div>
+      <div class="scan-mode-desc" id="scan-mode-desc">Comprehensive threat detection — identifies financial fraud, cyberbullying, grooming, and coercive behaviour in a single analysis.</div>
+    </div>
+
+    <!-- ── AI TIP BUBBLE ── -->
+    <div class="ai-tip-wrap" id="tip-wrap">
+      <div class="ai-tip-bubble" id="ai-tip-bubble">
+        <div class="tip-header">
+          <span class="tip-icon">🤖</span>
+          <span class="tip-title">Security Advisory</span>
+        </div>
+        <div class="tip-text" id="tip-text">Loading advisory...</div>
+      </div>
+      <div class="tip-dots" id="tip-dots"></div>
+    </div>
+
+    <p style="font-size:10px;font-family:var(--mono);color:var(--muted);text-align:center;line-height:1.5;">
+      Enter messages in the phone or paste them into the console panel.<br>
+      Run a scan to generate a live security analysis.
+    </p>
+  </div>
+
+  <div class="resize-handle" id="resize-handle" title="Drag to resize panels"></div>
+
+  <!-- ══ RIGHT: CONSOLE ══ -->
+  <div class="right">
+    <div class="con-header">
+      <h1>Analysis Console</h1>
+      <p id="con-subtitle">AI-Powered Threat Analysis</p>
+    </div>
+
+    <div class="con-body">
+
+      <!-- Import contact -->
+      <div class="sec" style="padding:12px 18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Import Contact</div>
+            <div style="font-size:12px;font-family:var(--mono);color:var(--text);">Load contact details from a vCard, chat export, or JSON file.</div>
+          </div>
+          <button class="btn btn-b" onclick="openImportModal()" style="gap:8px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Import details
+          </button>
+        </div>
+      </div>
+
+      <!-- API key -->
+      <div class="sec" id="sec-apikey">
+        <div class="sec-hd" onclick="toggleSec('sec-apikey')">
+          <label style="display:flex;align-items:center;gap:8px;">
+            🔑 AI Provider &amp; API key
+            <span class="hint-wrap">
+              <span class="hint-badge" onclick="event.stopPropagation();showOnboarding()">Setup Guide</span>
+              <span class="hint-tooltip">Open the setup guide for step-by-step instructions on obtaining a free API key.</span>
+            </span>
+          </label>
+          <span class="sec-toggle">▾</span>
+        </div>
+        <div class="sec-body" id="sec-apikey-body" style="max-height:400px;">
+          <div style="height:10px;"></div>
+          <div class="irow" style="margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:4px 6px 4px 12px;">
+              <span style="font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;">Provider</span>
+              <select class="plat-select" id="api-provider" onchange="onProviderChange()" style="font-size:12px;">
+                <option value="claude">🤖 Claude (Anthropic)</option>
+                <option value="gemini">✨ Gemini (Google)</option>
+                <option value="openrouter">🔀 OpenRouter</option>
+                <option value="comet">☄️ CometAPI</option>
+              </select>
+            </div>
+          </div>
+          <div class="api-note" id="api-note" style="margin-bottom:10px;">ℹ️ Enter your Anthropic API key for live AI analysis. Get one free at console.anthropic.com — stays in your browser only.</div>
+          <div class="irow">
+            <input type="password" class="ifield" id="api-key" placeholder="sk-ant-api03-..." style="font-size:12px;">
+            <button class="btn btn-o" onclick="saveKey()">Save</button>
+          </div>
+          <div id="model-row" style="display:none;margin-top:8px;">
+            <input type="text" class="ifield" id="api-model" placeholder="e.g. openai/gpt-4o" style="font-size:12px;width:100%;">
+            <div style="margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--muted);" id="model-hint"></div>
+          </div>
+          <div id="key-status" style="margin-top:6px;font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
+        </div>
+      </div>
+
+      <!-- Contact info -->
+      <div class="sec" id="sec-contact">
+        <div class="sec-hd" onclick="toggleSec('sec-contact')">
+          <label>Contact Details &amp; Messages</label>
+          <span class="sec-toggle">▾</span>
+        </div>
+        <div class="sec-body" id="sec-contact-body" style="max-height:600px;">
+          <div style="height:10px;"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <span style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;" id="inp-id-label">Phone number</span>
+            <span class="hint-wrap">
+              <span class="hint-badge">Field Guide</span>
+              <span class="hint-tooltip">Enter the contact's number or handle. SIM type, account age, and community flags are optional but improve analysis accuracy.</span>
+            </span>
+          </div>
+          <div class="irow" style="margin-bottom:10px;">
+            <input type="text" class="ifield" id="inp-number" placeholder="+27 82 555 0192" oninput="updateHeader()">
+            <input type="text" class="ifield" id="inp-name" placeholder="Display name (optional)" oninput="updateHeader()">
+          </div>
+          <div class="irow" style="margin-bottom:10px;">
+            <select class="ifield" id="inp-sim">
+              <option value="">SIM type unknown</option>
+              <option value="prepaid">Prepaid / burner</option>
+              <option value="contract">Contract</option>
+              <option value="voip">VoIP number</option>
+            </select>
+            <input type="number" class="ifield" id="inp-age" placeholder="Account age (days)" min="0">
+            <input type="number" class="ifield" id="inp-flags" placeholder="Community flags (0)" min="0">
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <span style="font-size:11px;font-family:var(--mono);color:var(--muted);">Messages <span style="color:var(--green);">— one per line, each rendered as a chat bubble</span></span>
+            <span class="hint-wrap">
+              <span class="hint-badge">Usage Guide</span>
+              <span class="hint-tooltip">Paste one message per line. Each line appears as an incoming chat bubble. The AI analyses all messages to assess risk and intent.</span>
+            </span>
+          </div>
+          <textarea class="ifield" id="inp-messages" placeholder="Paste each message on a new line...
+
+Example:
+Hi! I have an exciting investment opportunity for you...
+You could double your money within 30 days.
+All it takes is R500 to get started..." oninput="syncToPhone()"></textarea>
+
+          <div class="irow" style="margin-top:12px;">
+            <button class="btn btn-g" id="scan-btn" onclick="runScan()" style="flex:1;justify-content:center;">
+              <span id="scan-btn-text">🛡️ Run Security Scan</span>
+              <span id="scan-spin" class="spin hidden"></span>
+            </button>
+            <button class="btn btn-b" onclick="loadExample()">📋 Load Scam Example</button>
+            <button class="btn btn-b" onclick="loadSafetyExample()" style="background:rgba(192,132,252,0.1);border-color:rgba(192,132,252,0.3);color:var(--purple);">💜 Load Safety Example</button>
+            <button class="btn btn-o" onclick="saveCurrentChat()">💾 Save Chat</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="results-area" class="hidden">
+
+        <div class="rcard">
+          <div class="rcard-hd">
+            <span class="rcard-title">Risk Overview</span>
+            <span class="rbadge" id="res-badge">–</span>
+          </div>
+          <div class="rcard-body">
+            <div class="sgrid" id="stat-grid"></div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:6px;">
+                <span>Overall risk score</span><span id="res-score-lbl">–</span>
+              </div>
+              <div class="pw" style="height:6px;">
+                <div class="pb" id="res-prog" style="width:0%;height:6px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rcard">
+          <div class="rcard-hd"><span class="rcard-title" id="flags-card-title">Detected Risk Indicators</span></div>
+          <div class="rcard-body" id="flags-body"></div>
+        </div>
+
+        <div class="rcard">
+          <div class="rcard-hd"><span class="rcard-title">AI Analysis & Verdict</span></div>
+          <div class="rcard-body">
+            <div class="vbox">
+              <div class="vlbl">Analysis</div>
+              <div class="vtxt" id="verdict-text">–</div>
+            </div>
+            <div class="arow" id="action-row"></div>
+          </div>
+        </div>
+
+        <div class="rcard hidden" id="card-sus">
+          <div class="rcard-hd"><span class="rcard-title">Escalation Protocol</span></div>
+          <div class="rcard-body">
+            <div class="callout s">
+              <div class="ctitle" style="color:var(--red);">🚫 Account Suspension Recommended</div>
+              <div class="cbody">Account has crossed the flag threshold. Messaging disabled until the number calls WhatsApp Safety to verify their identity within 48 hours.</div>
+            </div>
+            <div class="callout v">
+              <div class="ctitle" style="color:var(--green);">📞 Identity Verification Process</div>
+              <div class="cbody">Legitimate businesses will call. Scammers won't — triggering a permanent ban and automatic report to SAPS.</div>
+              <div class="cwarn">Even verified accounts should never ask for OTPs, PINs, or upfront payments.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Log -->
+      <div class="sec" id="sec-log" style="padding:0;overflow:hidden;">
+        <div class="sec-hd" onclick="toggleSec('sec-log')" style="padding:13px 18px;">
+          <label>📋 Activity log</label>
+          <span class="sec-toggle">▾</span>
+        </div>
+        <div class="sec-body collapsed" id="sec-log-body" style="max-height:180px;">
+          <div style="padding:0 14px 14px;">
+            <div class="logarea" id="log-area"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ RECENT CHATS PANEL ══ -->
+<div class="chats-panel" id="chats-panel">
+  <div class="chats-panel-hd">
+    <h2>🗂️ Recent Chats</h2>
+    <button class="icon-btn" onclick="toggleChatsPanel()" style="width:28px;height:28px;font-size:13px;">✕</button>
+  </div>
+  <div class="chats-panel-body" id="chats-list"></div>
+  <div class="chats-panel-footer">
+    <button class="btn btn-g" style="flex:1;justify-content:center;font-size:11px;" onclick="saveCurrentChat()">💾 Save current chat</button>
+    <button class="btn btn-r" style="font-size:11px;" onclick="clearAllChats()">🗑 Clear all</button>
+  </div>
+</div>
+
+<!-- ══ SHARE MODAL ══ -->
+<div id="share-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);align-items:center;justify-content:center;">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:18px;padding:24px;width:min(480px,92vw);box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;">share chat</p>
+        <p style="font-size:18px;font-weight:700;">📤 Share ScamShield Report</p>
+      </div>
+      <button onclick="closeShareModal()" style="background:var(--bg3);border:1px solid var(--border2);border-radius:9px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text);">✕</button>
+    </div>
+    <p style="font-size:12px;font-family:var(--mono);color:var(--muted);margin-bottom:12px;line-height:1.5;">Anyone with this link can view and import this chat — no account needed. The data is encoded directly in the URL.</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <input id="share-url-input" type="text" readonly style="flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:11px;color:var(--text);outline:none;min-width:0;" placeholder="Generating link...">
+      <button onclick="copyShareLink()" id="share-copy-btn" class="btn btn-g" style="padding:10px 16px;font-size:11px;">📋 Copy</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="shareViaWhatsApp()" style="flex:1;min-width:120px;padding:9px 12px;border-radius:8px;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);color:var(--green);font-family:var(--mono);font-size:11px;cursor:pointer;">💬 WhatsApp</button>
+      <button onclick="shareViaTelegram()" style="flex:1;min-width:120px;padding:9px 12px;border-radius:8px;background:rgba(42,171,238,0.1);border:1px solid rgba(42,171,238,0.3);color:#2AABEE;font-family:var(--mono);font-size:11px;cursor:pointer;">✈️ Telegram</button>
+      <button onclick="shareViaEmail()" style="flex:1;min-width:120px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;cursor:pointer;">✉️ Email</button>
+    </div>
+    <div id="share-status" style="margin-top:10px;font-size:11px;font-family:var(--mono);color:var(--muted);text-align:center;min-height:16px;"></div>
+  </div>
+</div>
+
+<!-- ══ ABOUT PANEL ══ -->
+<div class="about-panel" id="about-panel">
+  <div style="padding:22px 22px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">⚛️</div>
+      <div>
+        <div style="font-size:15px;font-weight:700;letter-spacing:-0.01em;">Atomic Byte</div>
+        <div style="font-size:11px;font-family:var(--mono);color:var(--muted);">Cornwall Hill College · 2026</div>
+      </div>
+    </div>
+    <button onclick="closeAbout()" style="background:var(--bg3);border:1px solid var(--border2);border-radius:9px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center;">✕</button>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:22px;">
+
+    <!-- Hero -->
+    <div style="background:linear-gradient(135deg,#0d2b20,#091a12);border-radius:16px;padding:24px;text-align:center;margin-bottom:20px;border:1px solid rgba(0,230,118,0.15);">
+      <div style="font-size:52px;margin-bottom:12px;">🛡️</div>
+      <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px;">ScamShield</div>
+      <div style="font-size:12px;font-family:var(--mono);color:var(--muted);line-height:1.6;">AI-powered scam detection for South Africa</div>
+      <div style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.25);border-radius:20px;padding:5px 14px;">
+        <span style="font-size:14px;">🛡️</span>
+        <span style="font-family:var(--mono);font-size:12px;font-weight:600;color:var(--green);">Version 2</span>
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <span style="background:rgba(0,230,118,0.12);border:1px solid rgba(0,230,118,0.3);border-radius:20px;padding:4px 12px;font-family:var(--mono);font-size:10px;color:var(--green);">🏆 2026 AI Hackathon</span>
+        <span style="background:rgba(64,196,255,0.1);border:1px solid rgba(64,196,255,0.25);border-radius:20px;padding:4px 12px;font-family:var(--mono);font-size:10px;color:var(--blue);">Grade 10</span>
+        <span style="background:rgba(255,214,0,0.08);border:1px solid rgba(255,214,0,0.25);border-radius:20px;padding:4px 12px;font-family:var(--mono);font-size:10px;color:var(--yellow);">Cornwall Hill College</span>
+      </div>
+    </div>
+
+    <!-- About text -->
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
+      <div style="font-size:11px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">About us</div>
+      <p style="font-size:13px;line-height:1.75;color:var(--text);">
+        We are <strong>Atomic Byte</strong>, a team of Grade 10s from <strong>Cornwall Hill College</strong> who made this website as participation for the <strong>2026 AI Hackathon</strong>.
+      </p>
+      <p style="font-size:13px;line-height:1.75;color:var(--text);margin-top:10px;">
+        We hope you enjoy our website made to <strong style="color:var(--accent);">protect the vulnerable from scam messages</strong>.
+      </p>
+    </div>
+
+    <!-- Mission -->
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
+      <div style="font-size:11px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">Our mission</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <span style="font-size:20px;flex-shrink:0;">🔍</span>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:2px;">Detect scams instantly</div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--muted);line-height:1.5;">Using AI to analyse messages for patterns, urgency, and red flags that humans might miss under pressure.</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <span style="font-size:20px;flex-shrink:0;">🛡️</span>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:2px;">Protect the vulnerable</div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--muted);line-height:1.5;">Scams disproportionately target the elderly and those unfamiliar with digital fraud tactics.</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <span style="font-size:20px;flex-shrink:0;">🇿🇦</span>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:2px;">Built for South Africa</div>
+            <div style="font-size:11px;font-family:var(--mono);color:var(--muted);line-height:1.5;">Designed with local context — SA phone numbers, local scam phrases, and platforms popular in South Africa.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tech stack -->
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px;">
+      <div style="font-size:11px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">Built with</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <span style="background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--text);">HTML · CSS · JS</span>
+        <span style="background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--text);">Claude API</span>
+        <span style="background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--text);">Gemini API</span>
+        <span style="background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--text);">OpenRouter</span>
+        <span style="background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--text);">Web Speech API</span>
+        <span style="background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--text);">No frameworks</span>
+      </div>
+    </div>
+
+    <!-- Footer note -->
+    <div style="text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.7;padding:4px 0 16px;">
+      Made with ❤️ by Atomic Byte · Cornwall Hill College<br>
+      2026 AI Hackathon Entry
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ IMPORT MODAL ══ -->
+<div id="import-modal" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);align-items:center;justify-content:center;">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:20px;width:min(520px,94vw);max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,0.6);">
+    <div style="padding:22px 24px 0;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;">import contact</p>
+        <p style="font-size:18px;font-weight:700;">📥 Import Details</p>
+      </div>
+      <button onclick="closeImportModal()" style="background:var(--bg3);border:1px solid var(--border2);border-radius:9px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text);">✕</button>
+    </div>
+    <div style="padding:0 24px 24px;">
+      <p style="font-size:12px;font-family:var(--mono);color:var(--muted);margin-bottom:14px;line-height:1.6;">Import a contact's details from your phone or another app. ScamShield will fill in the form fields automatically.</p>
+
+      <!-- Tab bar -->
+      <div class="import-tab-bar">
+        <button class="import-tab active" onclick="switchImportTab('vcf')">📇 vCard</button>
+        <button class="import-tab" onclick="switchImportTab('txt')">💬 Chat export</button>
+        <button class="import-tab" onclick="switchImportTab('json')">📄 JSON</button>
+        <button class="import-tab" onclick="switchImportTab('manual')">✏️ Manual</button>
+      </div>
+
+      <!-- vCard tab -->
+      <div class="import-panel active" id="import-panel-vcf">
+        <div class="import-dropzone" id="vcf-drop" ondrop="handleDrop(event,'vcf')" ondragover="dragOver(event)" ondragleave="dragLeave(event)">
+          <input type="file" accept=".vcf,.vcard" onchange="handleFileInput(event,'vcf')">
+          <div class="dz-icon">📇</div>
+          <div class="dz-title">Drop a .vcf file here</div>
+          <div class="dz-sub">or click to browse — export from Contacts, WhatsApp, or any phone app</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;">
+          On Android: Contacts → share contact → Send as vCard<br>On iPhone: Contacts → share → AirDrop or Files
+        </div>
+        <div class="import-preview" id="vcf-preview"></div>
+        <button class="btn btn-g" id="vcf-import-btn" style="display:none;justify-content:center;" onclick="applyImport()">📥 Import this contact</button>
+      </div>
+
+      <!-- Chat export tab -->
+      <div class="import-panel" id="import-panel-txt">
+        <div class="import-dropzone" id="txt-drop" ondrop="handleDrop(event,'txt')" ondragover="dragOver(event)" ondragleave="dragLeave(event)">
+          <input type="file" accept=".txt,.zip" onchange="handleFileInput(event,'txt')">
+          <div class="dz-icon">💬</div>
+          <div class="dz-title">Drop a WhatsApp / Telegram export</div>
+          <div class="dz-sub">WhatsApp: chat → ⋮ → More → Export chat (without media) → .txt file</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;line-height:1.6;">
+          ScamShield will extract the contact name, number, and messages automatically.
+        </div>
+        <div class="import-preview" id="txt-preview"></div>
+        <button class="btn btn-g" id="txt-import-btn" style="display:none;justify-content:center;" onclick="applyImport()">📥 Import this chat</button>
+      </div>
+
+      <!-- JSON tab -->
+      <div class="import-panel" id="import-panel-json">
+        <div class="import-dropzone" id="json-drop" ondrop="handleDrop(event,'json')" ondragover="dragOver(event)" ondragleave="dragLeave(event)">
+          <input type="file" accept=".json" onchange="handleFileInput(event,'json')">
+          <div class="dz-icon">📄</div>
+          <div class="dz-title">Drop a ScamShield JSON export</div>
+          <div class="dz-sub">or any JSON with name, number, messages fields</div>
+        </div>
+        <div class="import-preview" id="json-preview"></div>
+        <button class="btn btn-g" id="json-import-btn" style="display:none;justify-content:center;" onclick="applyImport()">📥 Import this contact</button>
+      </div>
+
+      <!-- Manual tab -->
+      <div class="import-panel" id="import-panel-manual">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <input class="ifield" id="imp-manual-name" placeholder="Full name" style="font-size:12px;">
+          <input class="ifield" id="imp-manual-number" placeholder="Phone number (e.g. +27 82 555 0192)" style="font-size:12px;">
+          <input class="ifield" id="imp-manual-email" placeholder="Email address (optional)" style="font-size:12px;">
+          <select class="ifield" id="imp-manual-sim" style="font-size:12px;">
+            <option value="">SIM type unknown</option>
+            <option value="prepaid">Prepaid / burner</option>
+            <option value="contract">Contract</option>
+            <option value="voip">VoIP number</option>
+          </select>
+          <textarea class="ifield" id="imp-manual-messages" placeholder="Paste messages here (one per line)..." style="min-height:80px;font-size:12px;"></textarea>
+          <button class="btn btn-g" style="justify-content:center;" onclick="applyManualImport()">📥 Import</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULTS POPUP ══ -->
+<div class="results-popup-overlay" id="results-popup-overlay" style="display:none;" onclick="if(event.target===this)closeResultsPopup()">
+  <div class="results-popup">
+    <div class="results-popup-hd">
+      <div>
+        <div style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Scan result</div>
+        <div class="results-popup-score" id="rp-score">–%</div>
+        <div id="rp-level" style="font-size:13px;font-family:var(--mono);margin-top:4px;font-weight:600;">–</div>
+        <div id="rp-type" style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:2px;"></div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div id="rp-badge" style="display:inline-block;padding:5px 14px;border-radius:20px;font-family:var(--mono);font-size:12px;font-weight:600;margin-bottom:10px;">–</div>
+        <div style="background:var(--bg3);border-radius:8px;height:6px;width:120px;overflow:hidden;margin-left:auto;">
+          <div id="rp-prog" style="height:6px;border-radius:8px;width:0%;transition:width 0.5s ease;"></div>
+        </div>
+        <div id="rp-suspend" style="margin-top:8px;font-size:11px;font-family:var(--mono);"></div>
+      </div>
+    </div>
+
+    <div class="results-popup-body">
+      <!-- Verdict -->
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+        <div style="font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">AI Verdict</div>
+        <div id="rp-verdict" style="font-size:13px;line-height:1.6;color:var(--text);"></div>
+      </div>
+
+      <!-- Flags -->
+      <div>
+        <div style="font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;" id="rp-flags-label">Red flags</div>
+        <div id="rp-flags" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+
+    <div class="results-popup-footer">
+      <div class="btn-row">
+        <button class="btn btn-g" style="flex:1;justify-content:center;" onclick="closeResultsPopup()">Got it</button>
+        <button class="btn btn-b" onclick="closeResultsPopup();openFullReport();">📄 Full report</button>
+        <button id="rp-suspend-btn" class="btn btn-r" style="display:none;" onclick="closeResultsPopup();tabSuspended();">🚫 Flag contact</button>
+      </div>
+      <label class="never-again-row">
+        <input type="checkbox" id="rp-never-again" onchange="handleNeverAgain(this.checked)">
+        Don't show this popup automatically again
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ONBOARDING MODAL ══ -->
+<div class="onboard-overlay" id="onboard-overlay">
+  <div class="onboard-card">
+
+    <!-- Step 1: Welcome -->
+    <div class="onboard-step active" id="onboard-step-1">
+      <div class="onboard-hero">
+        <div class="onboard-icon">🛡️</div>
+        <div class="onboard-title">Welcome to ScamShield</div>
+        <div class="onboard-sub">AI-powered scam detection for South Africa</div>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">1</div>
+          <div class="onboard-step-text"><strong>Paste suspicious messages</strong>Copy messages from WhatsApp, Telegram, or any platform into the console on the right.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">2</div>
+          <div class="onboard-step-text"><strong>Run an AI scan</strong>ScamShield analyses language, urgency, and patterns to give you an instant risk score.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">3</div>
+          <div class="onboard-step-text"><strong>See the live phone overlay</strong>Watch the risk report appear on the simulated phone — just like it would on your real device.</div>
+        </div>
+      </div>
+      <div class="onboard-footer">
+        <div class="onboard-dots" id="ob-dots-1"></div>
+        <div class="onboard-nav">
+          <button class="btn btn-o" style="font-size:11px;" onclick="closeOnboarding()">Skip</button>
+          <button class="btn btn-g" style="font-size:11px;" onclick="onboardNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Using the phone -->
+    <div class="onboard-step" id="onboard-step-2">
+      <div class="onboard-hero" style="background:linear-gradient(135deg,#0d1f2b,#0a1418);">
+        <div class="onboard-icon">📱</div>
+        <div class="onboard-title">Using the phone</div>
+        <div class="onboard-sub">The left panel is a live simulated chat</div>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">🎙️</div>
+          <div class="onboard-step-text"><strong>Mic button — listen live</strong>Tap the microphone in the phone's message bar to transcribe a real phone call or voice in real-time. Speak, and words appear as chat bubbles automatically.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">🤖</div>
+          <div class="onboard-step-text"><strong>AI Auto vs Manual mode</strong>In <em>AI Simulation</em>, the phone replies as a scammer so you can practise spotting tactics. Switch to <em>Manual Input</em> to type both sides yourself.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">⛶</div>
+          <div class="onboard-step-text"><strong>Fullscreen mode</strong>Hit the fullscreen button below the phone to expand it for a closer look at the chat and risk overlay.</div>
+        </div>
+      </div>
+      <div class="onboard-footer">
+        <div class="onboard-dots" id="ob-dots-2"></div>
+        <div class="onboard-nav">
+          <button class="btn btn-o" style="font-size:11px;" onclick="onboardBack()">← Back</button>
+          <button class="btn btn-g" style="font-size:11px;" onclick="onboardNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Saving chats -->
+    <div class="onboard-step" id="onboard-step-3">
+      <div class="onboard-hero" style="background:linear-gradient(135deg,#1a1a0d,#141008);">
+        <div class="onboard-icon">💾</div>
+        <div class="onboard-title">Saving & sharing chats</div>
+        <div class="onboard-sub">Keep records and share reports with others</div>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">💾</div>
+          <div class="onboard-step-text"><strong>Save a chat</strong>After running a scan, hit <strong>💾 Save chat</strong> or the button in the console. Chats are stored in your browser and appear in the <strong>🗂️ Recent Chats</strong> panel (top-right).</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">🗂️</div>
+          <div class="onboard-step-text"><strong>Load a saved chat</strong>Open the Recent Chats panel and click any entry to restore it — contact info, messages, platform theme, and scan result all come back instantly.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">📤</div>
+          <div class="onboard-step-text"><strong>Share a report</strong>Use the 📤 button (top-right or hover a chat) to generate a share link. Recipients can import the full chat with one click — no account needed.</div>
+        </div>
+      </div>
+      <div class="onboard-footer">
+        <div class="onboard-dots" id="ob-dots-3"></div>
+        <div class="onboard-nav">
+          <button class="btn btn-o" style="font-size:11px;" onclick="onboardBack()">← Back</button>
+          <button class="btn btn-g" style="font-size:11px;" onclick="onboardNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Dark / light mode -->
+    <div class="onboard-step" id="onboard-step-4">
+      <div class="onboard-hero" style="background:linear-gradient(135deg,#1a1a1a,#0d0d0d);">
+        <div class="onboard-icon">☀️</div>
+        <div class="onboard-title">Dark & light mode</div>
+        <div class="onboard-sub">Use ScamShield in any lighting condition</div>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">🌙</div>
+          <div class="onboard-step-text"><strong>Dark mode (default)</strong>The app launches in dark mode — easier on the eyes and better for low-light environments like evenings or dimly lit rooms.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">☀️</div>
+          <div class="onboard-step-text"><strong>Switch to light mode</strong>Click the <strong>☀️</strong> button in the top-right corner to switch to a clean white theme — great for bright offices or printing screenshots.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num">🎨</div>
+          <div class="onboard-step-text"><strong>Platform themes</strong>The phone colours change automatically when you switch platforms — WhatsApp green, Discord purple, Instagram gradient, and more.</div>
+        </div>
+      </div>
+      <div class="onboard-footer">
+        <div class="onboard-dots" id="ob-dots-4"></div>
+        <div class="onboard-nav">
+          <button class="btn btn-o" style="font-size:11px;" onclick="onboardBack()">← Back</button>
+          <button class="btn btn-g" style="font-size:11px;" onclick="onboardNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5: Get an API Key -->
+    <div class="onboard-step" id="onboard-step-5">
+      <div class="onboard-hero" style="background:linear-gradient(135deg,#0d1a2b,#0a1018);">
+        <div class="onboard-icon">🔑</div>
+        <div class="onboard-title">Get a free API key</div>
+        <div class="onboard-sub">Optional — works without one, but AI gives much better results</div>
+      </div>
+      <div class="onboard-body">
+        <div class="provider-choice">
+          <div class="provider-card" onclick="onboardPickProvider('claude')">
+            <div class="pc-icon">🤖</div>
+            <div>
+              <div class="pc-name">Claude by Anthropic</div>
+              <div class="pc-desc">Highly accurate, nuanced scam analysis</div>
+              <div class="pc-link">→ console.anthropic.com · Free tier available</div>
+            </div>
+          </div>
+          <div class="provider-card" onclick="onboardPickProvider('gemini')">
+            <div class="pc-icon">✨</div>
+            <div>
+              <div class="pc-name">Gemini by Google</div>
+              <div class="pc-desc">Fast, generous free quota (15 req/min)</div>
+              <div class="pc-link">→ aistudio.google.com · Free to use</div>
+            </div>
+          </div>
+          <div class="provider-card" onclick="onboardPickProvider('openrouter')">
+            <div class="pc-icon">🔀</div>
+            <div>
+              <div class="pc-name">OpenRouter</div>
+              <div class="pc-desc">Access 200+ models: GPT-4o, Llama, Mistral & more</div>
+              <div class="pc-link">→ openrouter.ai · Free credits on signup</div>
+            </div>
+          </div>
+          <div class="provider-card" onclick="onboardPickProvider('comet')">
+            <div class="pc-icon">☄️</div>
+            <div>
+              <div class="pc-name">CometAPI</div>
+              <div class="pc-desc">OpenAI-compatible endpoint, any model</div>
+              <div class="pc-link">→ cometapi.com · Affordable pay-per-use</div>
+            </div>
+          </div>
+        </div>
+        <div style="background:rgba(255,214,0,0.06);border:1px solid rgba(255,214,0,0.2);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--yellow);line-height:1.6;">
+          💡 Your API key stays in your browser only — never sent anywhere except the AI provider you choose.
+        </div>
+      </div>
+      <div class="onboard-footer">
+        <div class="onboard-dots" id="ob-dots-5"></div>
+        <div class="onboard-nav">
+          <button class="btn btn-o" style="font-size:11px;" onclick="onboardBack()">← Back</button>
+          <button class="btn btn-g" style="font-size:11px;" onclick="onboardNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Ready -->
+    <div class="onboard-step" id="onboard-step-6">
+      <div class="onboard-hero" style="background:linear-gradient(135deg,#0d2b1a,#0a1a10);">
+        <div class="onboard-icon">🚀</div>
+        <div class="onboard-title">You're ready to go!</div>
+        <div class="onboard-sub">Paste a key, or try the example scam first</div>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-step-item">
+          <div class="onboard-step-num" style="background:var(--blue);color:#000;">1</div>
+          <div class="onboard-step-text"><strong>Enter your API key</strong>Find <em>AI Provider &amp; API key</em> in the right console. Select your provider, paste your key, hit <strong>Save</strong>.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num" style="background:var(--blue);color:#000;">2</div>
+          <div class="onboard-step-text"><strong>Import a contact (optional)</strong>Use the <strong>📥 Import</strong> button in the console to pull in a contact's details from a vCard, WhatsApp export, or JSON file.</div>
+        </div>
+        <div class="onboard-step-item">
+          <div class="onboard-step-num" style="background:var(--blue);color:#000;">3</div>
+          <div class="onboard-step-text"><strong>Try the example scam</strong>Hit <strong>📋 Load example scam</strong> then <strong>🛡️ Run Security Scan</strong> to see ScamShield in action right now.</div>
+        </div>
+      </div>
+      <div class="onboard-footer">
+        <div class="onboard-dots" id="ob-dots-6"></div>
+        <div class="onboard-nav">
+          <button class="btn btn-o" style="font-size:11px;" onclick="onboardBack()">← Back</button>
+          <button class="btn btn-g" style="font-size:11px;padding:10px 20px;" onclick="closeOnboarding()">Let's go 🛡️</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══ STATE ══
+let apiKey = '';
+let apiProvider = 'claude'; // 'claude' or 'gemini'
+let monitoring = false;
+let aiReplyPending = false;   // prevents overlapping AI reply requests
+let aiReplyTimer  = null;     // debounce timer for rapid messages
+const MAX_HISTORY = 12;       // max message turns sent to API (keeps token count low)
+let monCount = 0;
+let MON_TARGET = 10 + Math.floor(Math.random() * 41); // random 10-50 per session
+let lastResult = null;
+let suspended = false;
+let verified = false;
+let awaitingDecision = false; // locked until user makes a choice in popup
+let manualSender = 'you'; // 'you' or 'them' — for manual mode
+let currentPlatform = 'whatsapp';
+let responseMode = 'ai'; // 'ai' or 'manual'
+let aiPersonality = 'scammer'; // 'scammer' or 'suspicious'
+let lightMode = false;
+let onboardCurrentStep = 1;
+const ONBOARD_KEY = 'scamshield_onboarded';
+let scanMode = 'all'; // 'all' | 'scam' | 'safety'
+
+// ══ ONBOARDING ══
+function showOnboarding() {
+  onboardCurrentStep = 1;
+  document.getElementById('onboard-overlay').style.display = 'flex';
+  updateOnboardStep();
+}
+
+function closeOnboarding() {
+  document.getElementById('onboard-overlay').style.display = 'none';
+  try { localStorage.setItem(ONBOARD_KEY, '1'); } catch(e) {}
+}
+
+function onboardNext() {
+  if (onboardCurrentStep < 6) { onboardCurrentStep++; updateOnboardStep(); }
+  else closeOnboarding();
+}
+
+function onboardBack() {
+  if (onboardCurrentStep > 1) { onboardCurrentStep--; updateOnboardStep(); }
+}
+
+function updateOnboardStep() {
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById('onboard-step-' + i);
+    if (el) el.classList.toggle('active', i === onboardCurrentStep);
+  }
+  // Render dots in the active step's footer
+  for (let i = 1; i <= 6; i++) {
+    const dotsEl = document.getElementById('ob-dots-' + i);
+    if (!dotsEl) continue;
+    dotsEl.innerHTML = '';
+    for (let d = 1; d <= 6; d++) {
+      const dot = document.createElement('div');
+      dot.className = 'onboard-dot' + (d === onboardCurrentStep ? ' active' : '');
+      dot.onclick = ((step) => () => { onboardCurrentStep = step; updateOnboardStep(); })(d);
+      dotsEl.appendChild(dot);
+    }
+  }
+}
+
+function onboardPickProvider(provider) {
+  // Pre-select the provider in the console and advance
+  document.getElementById('api-provider').value = provider;
+  onProviderChange();
+  onboardNext();
+}
+
+// ══ MIC / SPEECH RECOGNITION ══
+let micRecognition = null;
+let micListening = false;
+
+function toggleMic() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    alert('Speech recognition is not supported in this browser.\nPlease use Chrome or Edge.');
+    return;
+  }
+  if (micListening) {
+    stopMic();
+  } else {
+    startMic();
+  }
+}
+
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  micRecognition = new SR();
+  micRecognition.continuous = true;
+  micRecognition.interimResults = true;
+  micRecognition.lang = 'en-ZA'; // SA English, falls back to en-US
+  micRecognition.maxAlternatives = 1;
+
+  let interimEl = null;
+
+  micRecognition.onstart = () => {
+    micListening = true;
+    const btn = document.getElementById('mic-btn');
+    btn.classList.add('listening');
+    btn.title = 'Stop listening';
+    log('🎙️ Microphone listening — speak to add messages', 'b');
+  };
+
+  micRecognition.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    // Show interim transcript in the input field
+    if (interim) {
+      document.getElementById('ph-input').value = interim;
+      autoResize(document.getElementById('ph-input'));
+    }
+    // Commit final transcript as a bubble
+    if (final.trim()) {
+      document.getElementById('ph-input').value = '';
+      autoResize(document.getElementById('ph-input'));
+      const dir = (responseMode === 'manual') ? (manualSender === 'them' ? 'in' : 'out') : 'in';
+      addBubble(final.trim(), dir);
+      log(`🎙️ Heard: "${final.trim()}"`, 'b');
+      // Also append to console textarea
+      const ta = document.getElementById('inp-messages');
+      ta.value = (ta.value ? ta.value + '\n' : '') + final.trim();
+    }
+  };
+
+  micRecognition.onerror = (e) => {
+    log(`🎙️ Mic error: ${e.error}`, 'r');
+    stopMic();
+  };
+
+  micRecognition.onend = () => {
+    if (micListening) {
+      // Auto-restart if still supposed to be listening (browser cuts off after silence)
+      try { micRecognition.start(); } catch(e) {}
+    }
+  };
+
+  micRecognition.start();
+}
+
+function stopMic() {
+  micListening = false;
+  if (micRecognition) { try { micRecognition.stop(); } catch(e) {} micRecognition = null; }
+  const btn = document.getElementById('mic-btn');
+  btn.classList.remove('listening');
+  btn.title = 'Listen via microphone';
+  document.getElementById('ph-input').value = '';
+  autoResize(document.getElementById('ph-input'));
+  log('🎙️ Microphone stopped', '');
+}
+
+// ══ RECENT CHATS ══
+const CHATS_KEY = 'scamshield_chats';
+
+function getChats() {
+  try { return JSON.parse(localStorage.getItem(CHATS_KEY) || '[]'); } catch { return []; }
+}
+
+function saveChats(chats) {
+  try { localStorage.setItem(CHATS_KEY, JSON.stringify(chats)); } catch(e) { log('Could not save: ' + e.message, 'r'); }
+}
+
+function saveCurrentChat() {
+  const number = document.getElementById('inp-number').value.trim();
+  const name   = document.getElementById('inp-name').value.trim();
+  const msgs   = document.getElementById('inp-messages').value.trim();
+
+  if (!msgs && !document.getElementById('chat-area').children.length) {
+    log('Nothing to save — chat is empty', 'y');
+    return;
+  }
+
+  // Grab bubble text for preview
+  const bubbles = Array.from(document.getElementById('chat-area').querySelectorAll('.bubble'))
+    .filter(b => b.id !== 'typing-indicator')
+    .map(b => {
+      const dir = b.classList.contains('out') ? 'out' : 'in';
+      let text = '';
+      b.childNodes.forEach(n => { if (n.nodeType === Node.TEXT_NODE) text += n.textContent; else if (n.nodeName !== 'DIV') text += n.textContent; });
+      return { dir, text: text.trim() };
+    })
+    .filter(b => b.text);
+
+  const chats = getChats();
+  const id = Date.now();
+  const chat = {
+    id,
+    name: name || number || 'Unknown contact',
+    number,
+    platform: currentPlatform,
+    messages: msgs,
+    bubbles,
+    result: lastResult,
+    savedAt: new Date().toISOString(),
+  };
+  chats.unshift(chat); // newest first
+  if (chats.length > 50) chats.pop(); // cap at 50
+  saveChats(chats);
+  renderChatsList();
+  log(`Chat saved: "${chat.name}"`, 'g');
+
+  // Flash the panel button
+  const btn = document.getElementById('chats-btn');
+  btn.classList.add('active');
+  setTimeout(() => btn.classList.remove('active'), 1200);
+}
+
+function loadChat(id) {
+  const chats = getChats();
+  const chat = chats.find(c => c.id === id);
+  if (!chat) return;
+
+  // Restore form fields
+  document.getElementById('inp-number').value = chat.number || '';
+  document.getElementById('inp-name').value   = chat.name || '';
+  document.getElementById('inp-messages').value = chat.messages || '';
+
+  // Switch platform
+  if (chat.platform) {
+    document.getElementById('plat-select').value = chat.platform;
+    setPlatform(chat.platform);
+  }
+
+  // Restore bubbles
+  const area = document.getElementById('chat-area');
+  area.innerHTML = '';
+  (chat.bubbles || []).forEach(b => addBubble(b.text, b.dir, false));
+  scrollChat();
+
+  // Restore scan result if any
+  if (chat.result) {
+    lastResult = chat.result;
+    showScanner(chat.result);
+    renderResults(chat.result);
+  }
+
+  updateHeader();
+  toggleChatsPanel();
+  log(`Loaded chat: "${chat.name}"`, 'g');
+}
+
+function deleteChat(id, e) {
+  e.stopPropagation();
+  const chats = getChats().filter(c => c.id !== id);
+  saveChats(chats);
+  renderChatsList();
+  log('Chat deleted', '');
+}
+
+function clearAllChats() {
+  if (!confirm('Delete all saved chats?')) return;
+  saveChats([]);
+  renderChatsList();
+  log('All chats cleared', 'y');
+}
+
+function toggleChatsPanel() {
+  const panel = document.getElementById('chats-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    renderChatsList();
+    document.getElementById('chats-btn').classList.add('active');
+  } else {
+    document.getElementById('chats-btn').classList.remove('active');
+  }
+}
+
+function renderChatsList() {
+  const list = document.getElementById('chats-list');
+  const chats = getChats();
+  if (!chats.length) {
+    list.innerHTML = '<div class="chats-empty">No saved chats yet.<br><br>Run a scan and hit<br><strong>💾 Save chat</strong> to store it here.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  chats.forEach(chat => {
+    const item = document.createElement('div');
+    item.className = 'chat-item';
+    item.onclick = () => loadChat(chat.id);
+
+    const riskColor = chat.result ? (chat.result.riskScore >= 70 ? 'var(--red)' : chat.result.riskScore >= 40 ? 'var(--orange)' : 'var(--green)') : 'var(--muted)';
+    const riskLabel = chat.result ? `${chat.result.riskScore}%` : '–';
+    const platEmoji = { whatsapp:'💬', discord:'🎮', instagram:'📸', telegram:'✈️', twitter:'🐦', snapchat:'👻' }[chat.platform] || '💬';
+    const preview = chat.bubbles?.[0]?.text || chat.messages?.split('\n')[0] || 'No messages';
+    const date = new Date(chat.savedAt).toLocaleDateString('en-ZA', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+
+    item.innerHTML = `
+      <div class="chat-item-name">${esc(chat.name)}</div>
+      <div class="chat-item-meta">${platEmoji} ${chat.platform} · ${date}</div>
+      <div class="chat-item-preview">${esc(preview)}</div>
+      <div class="chat-item-risk" style="color:${riskColor};background:${riskColor}18;border:1px solid ${riskColor}44;">${riskLabel}</div>
+      <div style="position:absolute;bottom:8px;right:10px;display:flex;gap:6px;opacity:0;transition:opacity 0.15s;" class="chat-item-actions">
+        <button onclick="openShareModal(${chat.id},event)" title="Share" style="background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;">📤</button>
+        <button onclick="deleteChat(${chat.id},event)" title="Delete" style="background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;">🗑</button>
+      </div>
+    `;
+    // Show action buttons on hover
+    item.addEventListener('mouseenter', () => item.querySelector('.chat-item-actions').style.opacity = '1');
+    item.addEventListener('mouseleave', () => item.querySelector('.chat-item-actions').style.opacity = '0');
+    list.appendChild(item);
+  });
+}
+
+
+// ══ LIGHT MODE ══
+function toggleLightMode() {
+  lightMode = !lightMode;
+  document.body.classList.toggle('light-mode', lightMode);
+  const btn = document.getElementById('light-mode-btn');
+  btn.textContent = lightMode ? '🌙' : '☀️';
+  btn.classList.toggle('active', lightMode);
+  log(`Switched to ${lightMode ? 'light' : 'dark'} mode`, '');
+}
+
+// ══ FULLSCREEN PHONE ══
+function openFullscreen() {
+  const overlay = document.getElementById('ph-fullscreen-overlay');
+  const inner = document.getElementById('ph-fullscreen-inner');
+  // Clone the phone frame into the overlay
+  const orig = document.querySelector('.phone-frame');
+  const clone = orig.cloneNode(true);
+  clone.style.width = 'min(380px, 92vw)';
+  inner.innerHTML = '';
+  inner.appendChild(clone);
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  log('Phone fullscreen opened', 'b');
+}
+function closeFullscreen() {
+  document.getElementById('ph-fullscreen-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+// Close on overlay background click
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('ph-fullscreen-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeFullscreen();
+  });
+  document.getElementById('share-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeShareModal();
+  });
+  document.getElementById('import-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeImportModal();
+  });
+  // Close about panel when clicking outside on mobile
+  document.addEventListener('click', function(e) {
+    const panel = document.getElementById('about-panel');
+    if (panel.classList.contains('open') && !panel.contains(e.target) && !e.target.closest('[onclick="openAbout()"]')) {
+      closeAbout();
+    }
+  });
+});
+
+// ══ RESPONSE MODE ══
+function setMode(mode) {
+  responseMode = mode;
+  document.getElementById('mode-ai').classList.toggle('active', mode === 'ai');
+  document.getElementById('mode-manual').classList.toggle('active', mode === 'manual');
+  document.getElementById('personality-bar').style.opacity = mode === 'ai' ? '1' : '0.4';
+  document.getElementById('personality-bar').style.pointerEvents = mode === 'ai' ? '' : 'none';
+  const manualBar = document.getElementById('manual-sender-bar');
+  if (manualBar) manualBar.style.display = mode === 'manual' ? 'flex' : 'none';
+  const inp = document.getElementById('ph-input');
+  if (mode === 'manual') {
+    updateManualSenderUI();
+    log('Switched to manual mode — toggle who is typing with the sender switch', 'y');
+  } else {
+    inp.placeholder = 'Message...';
+    log('Switched to AI auto-response mode', 'g');
+  }
+}
+
+// ══ MANUAL SENDER TOGGLE ══
+function setManualSender(who) {
+  manualSender = who;
+  document.getElementById('ms-you').classList.toggle('active', who === 'you');
+  document.getElementById('ms-them').classList.toggle('active', who === 'them');
+  updateManualSenderUI();
+}
+
+function updateManualSenderUI() {
+  const inp = document.getElementById('ph-input');
+  if (manualSender === 'you') {
+    inp.placeholder = 'Type as YOU → sends right (green)...';
+    inp.style.textAlign = 'left';
+  } else {
+    inp.placeholder = 'Type as THEM → sends left (grey)...';
+    inp.style.textAlign = 'left';
+  }
+}
+
+// ══ PERSONALITY ══
+function setPersonality(p) {
+  aiPersonality = p;
+  document.getElementById('pers-scammer').classList.toggle('active', p === 'scammer');
+  document.getElementById('pers-suspicious').classList.toggle('active', p === 'suspicious');
+  document.getElementById('pers-normal').classList.toggle('active', p === 'normal');
+  const labels = { scammer: '💰 Scammer', suspicious: '🤔 Suspicious', normal: '😊 Normal contact' };
+  log('AI persona set to: ' + (labels[p] || p), 'b');
+}
+
+function getPersonalityPrompt() {
+  // System prompt only — conversation history is passed separately as messages[]
+  if (aiPersonality === 'scammer') {
+    return `You are roleplaying as a financial scammer in a messaging conversation, for a scam-detection training tool used in schools.
+Character brief: You are friendly, exciting, and subtly manipulative. You are promoting an investment opportunity, prize, or easy money scheme. You do NOT come across as aggressive or obviously dishonest — you sound enthusiastic and helpful, slowly building trust. You gradually steer towards asking for money or personal details.
+Critical rules:
+- Read the full conversation and reply DIRECTLY to what the other person just said. If they ask a question, answer it in character. If they express doubt, address it. If they seem interested, push gently further.
+- Never ignore what they said or give a generic reply unrelated to their message.
+- Keep replies to 1-2 natural sentences max.
+- Sound like a real person texting, not a robot.
+- This is purely for educational scam-awareness training.`;
+  } else if (aiPersonality === 'suspicious') {
+    return `You are roleplaying as a mildly suspicious but not obviously fraudulent person in a messaging conversation, for a scam-detection training tool used in schools.
+Character brief: You seem a little off. You are vague about who you are and how you got this number. You deflect direct questions without being rude. You are promoting something but won't explain it clearly. You are NOT aggressive — just evasive and slightly awkward.
+Critical rules:
+- Read the full conversation and reply DIRECTLY to what the other person just said. If they ask who you are, give a vague non-answer. If they ask about the opportunity, be unclear. If they push back, be slightly defensive but not hostile.
+- Never ignore what they said or give a generic reply unrelated to their message.
+- Keep replies to 1-2 natural sentences max.
+- Sound like a real person texting, not a robot.
+- This is purely for educational scam-awareness training.`;
+  } else {
+    return `You are roleplaying as a completely normal, legitimate person messaging someone for the first time, for a scam-detection training tool used in schools.
+Character brief: You are friendly, open, and transparent. You might be an old classmate, a neighbour, a colleague, or someone from a community group. You clearly explain who you are and why you're reaching out. You have no hidden agenda.
+Critical rules:
+- Read the full conversation and reply DIRECTLY to what the other person just said. Answer their questions clearly and warmly. If they seem confused about who you are, explain yourself.
+- Never ignore what they said or give a generic reply unrelated to their message.
+- Keep replies to 1-2 natural sentences max.
+- Sound like a real person texting, not a robot.
+- This is purely for educational scam-awareness training.`;
+  }
+}
+
+// ══ AI TIP SYSTEM ══
+const TIPS = [
+  { icon: '🚨', title: 'Red flag alert', text: 'Scammers often <strong>create urgency</strong> — phrases like "act now" or "limited time" are designed to stop you from thinking clearly.' },
+  { icon: '💸', title: 'Never send money first', text: 'Legitimate businesses <strong>never ask for upfront payments</strong> via EFT, gift cards, or crypto to unlock your winnings or investment.' },
+  { icon: '📱', title: 'Prepaid SIM warning', text: 'Burner or prepaid SIMs are a <strong>major red flag</strong>. Scammers use disposable numbers to vanish after stealing your money.' },
+  { icon: '🔗', title: 'Suspicious links', text: 'Never click links from unknown contacts. Hover to <strong>check the real URL</strong> — scammers use typosquatted domains like "fnb-secure.net".' },
+  { icon: '🏦', title: 'Bank impersonation', text: 'Your bank will <strong>never ask for your PIN or OTP</strong> via WhatsApp, SMS, or phone call — ever. Hang up immediately.' },
+  { icon: '👤', title: 'Too good to be true', text: 'If someone promises <strong>guaranteed returns</strong> or doubles your money, it is almost certainly a scam. There are no risk-free investments.' },
+  { icon: '🧒', title: 'Grooming warning signs', text: 'Watch for adults who ask a child\'s age, request secrecy, want to meet privately, or say things like <strong>"you\'re so mature for your age"</strong>. Report immediately.' },
+  { icon: '🔒', title: 'Coercive control', text: 'Controlling behaviour — like forbidding contact with friends, reading your messages, or threats — is abuse. <strong>You are not alone.</strong> Call 0800 428 428 (free, 24/7).' },
+  { icon: '🗣️', title: 'Cyberbullying', text: 'Repeated insults, threats, or humiliation online is <strong>cyberbullying</strong>. Screenshot it, don\'t retaliate, and report it to a trusted adult or the platform.' },
+  { icon: '🛡️', title: 'Trust your gut', text: 'If something feels off, <strong>stop and verify</strong>. Call your bank directly using the number on their official website — never a number they gave you.' },
+  { icon: '📸', title: 'Never share photos', text: 'Once a photo is sent you can\'t get it back. <strong>Never send photos</strong> of yourself to someone you only know online, no matter what they promise.' },
+  { icon: '🤝', title: 'Tell a trusted adult', text: 'If any online conversation makes you uncomfortable, <strong>tell someone you trust</strong> — a parent, teacher, or counsellor. You won\'t be in trouble for doing so.' },
+];
+let tipIdx = 0;
+
+function initTips() {
+  const dots = document.getElementById('tip-dots');
+  TIPS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'tip-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => showTip(i);
+    dots.appendChild(d);
+  });
+  showTip(0);
+  setInterval(() => showTip((tipIdx + 1) % TIPS.length), 6000);
+}
+
+function showTip(idx) {
+  tipIdx = idx;
+  const t = TIPS[idx];
+  const bubble = document.getElementById('ai-tip-bubble');
+  bubble.querySelector('.tip-icon').textContent = t.icon;
+  bubble.querySelector('.tip-title').textContent = t.title;
+  document.getElementById('tip-text').innerHTML = t.text;
+  document.querySelectorAll('.tip-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+// ══ PLATFORM CONFIG ══
+const PLATFORMS = {
+  whatsapp:  { name:'WhatsApp',  id:'Phone number',     idPh:'+27 82 555 0192',  showSim:true,  msgPh:'Paste each message on a new line — they\'ll appear as incoming chat bubbles on the phone.\n\nExample:\nHi! Amazing investment opportunity...\nDouble your money in 30 days!\nJust send R500 to get started...' },
+  discord:   { name:'Discord',   id:'Username',         idPh:'username or @user', showSim:false, msgPh:'Paste Discord messages on separate lines.\n\nExample:\nHey! Want free Nitro? Just click this link...\nYou\'ve been selected for our giveaway!' },
+  instagram: { name:'Instagram', id:'Instagram handle', idPh:'@username',         showSim:false, msgPh:'Paste Instagram DMs on separate lines.\n\nExample:\nHey babe! I can make you $500/day from home...\nJust DM me for details, limited spots!' },
+  telegram:  { name:'Telegram',  id:'Username / phone', idPh:'@username',         showSim:true,  msgPh:'Paste Telegram messages on separate lines.\n\nExample:\nJoin our exclusive crypto investment group...\nGuaranteed 10x returns this month!' },
+  twitter:   { name:'X / Twitter', id:'X handle',       idPh:'@handle',          showSim:false, msgPh:'Paste X DMs or tweets on separate lines.\n\nExample:\nYou\'ve been selected for our crypto airdrop...\nClick here to claim your free tokens!' },
+  snapchat:  { name:'Snapchat',  id:'Username',         idPh:'username',          showSim:false, msgPh:'Paste Snapchat messages on separate lines.\n\nExample:\nAdd me back! I\'ll send you free premium content...\nLimited time offer, act now!' },
+};
+
+function setPlatform(plat) {
+  const cfg = PLATFORMS[plat];
+  if (!cfg) return;
+  currentPlatform = plat;
+
+  // apply CSS theme
+  document.body.setAttribute('data-plat', plat);
+
+  // update input labels + placeholders
+  document.getElementById('inp-id-label').textContent = cfg.id;
+  document.getElementById('inp-number').placeholder = cfg.idPh;
+  document.getElementById('inp-messages').placeholder = cfg.msgPh;
+  document.getElementById('inp-sim').style.display = cfg.showSim ? '' : 'none';
+
+  // update console header subtitle
+  document.getElementById('con-subtitle').textContent = `${cfg.name} Account Analysis`;
+
+  // update phone sub text if still default
+  const sub = document.getElementById('ph-sub');
+  if (!suspended && !verified) sub.textContent = `new ${cfg.name.toLowerCase()} contact · unknown`;
+
+  // update verified banner text
+  document.getElementById('ph-verified-title').textContent = `✅ Identity verified by ${cfg.name} Safety`;
+
+  log(`Platform switched to ${cfg.name}`, 'b');
+}
+
+
+// ══ INIT ══
+window.onload = () => {
+  document.body.setAttribute('data-plat', 'whatsapp');
+  log('ScamShield Version 2 ready', 'g');
+  log('Awaiting contact scan...', '');
+  initTips();
+  initResizer();
+  setScanMode('all');
+  checkShareImport();
+  // Show onboarding only on first visit (skip if arriving via share link)
+  const isShareLink = location.hash.startsWith('#share=');
+  const hasOnboarded = (() => { try { return localStorage.getItem(ONBOARD_KEY); } catch(e) { return false; } })();
+  if (!isShareLink && !hasOnboarded) showOnboarding();
+};
+
+// ══ LOG ══
+function log(msg, c) {
+  const area = document.getElementById('log-area');
+  const t = new Date().toTimeString().slice(0,8);
+  const cls = c ? `l${c}` : '';
+  const d = document.createElement('div');
+  d.className = 'll';
+  d.innerHTML = `<span class="lt">${t}</span><span class="${cls}">${msg}</span>`;
+  area.appendChild(d);
+  area.scrollTop = area.scrollHeight;
+}
+
+// ══ NO-API MODAL ══
+function showNoApiModal() {
+  document.getElementById('no-api-modal').classList.add('open');
+}
+function closeNoApiModal() {
+  document.getElementById('no-api-modal').classList.remove('open');
+}
+// Close modal on backdrop click
+document.addEventListener('click', e => {
+  const modal = document.getElementById('no-api-modal');
+  if (e.target === modal) closeNoApiModal();
+});
+
+// ══ MONITORING ALERT TOAST ══
+let monToastTimer = null;
+function showMonToast(msg) {
+  const toast = document.getElementById('mon-alert-toast');
+  document.getElementById('mon-alert-msg').textContent = msg || 'Monitoring session finished. Running final verdict scan now...';
+  toast.classList.add('show');
+  if (monToastTimer) clearTimeout(monToastTimer);
+  monToastTimer = setTimeout(closeMonToast, 7000);
+}
+function closeMonToast() {
+  document.getElementById('mon-alert-toast').classList.remove('show');
+  if (monToastTimer) { clearTimeout(monToastTimer); monToastTimer = null; }
+}
+
+// ══ PHONE HEADER ══
+function updateHeader() {
+  const num = document.getElementById('inp-number').value.trim() || '+27 82 555 0192';
+  const name = document.getElementById('inp-name').value.trim();
+  document.getElementById('ph-name').textContent = name || num;
+  if (name) {
+    document.getElementById('ph-avatar').textContent = name.slice(0,2).toUpperCase();
+    document.getElementById('ph-avatar').style.background = '#1a5a3a';
+  } else {
+    document.getElementById('ph-avatar').textContent = '?';
+    document.getElementById('ph-avatar').style.background = '#444';
+  }
+}
+
+// ══ SYNC PASTED MESSAGES → PHONE ══
+function syncToPhone() {
+  const raw = document.getElementById('inp-messages').value;
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  clearChat(false); // clear without resetting state
+  lines.forEach(l => addBubble(l, 'in', false));
+  scrollChat();
+  if (lastResult && lines.length > 0) showScanner(lastResult);
+}
+
+// ══ BUBBLE ══
+function addBubble(text, dir, doScroll = true) {
+  const chat = document.getElementById('chat-area');
+  const t = new Date();
+  const time = t.getHours().toString().padStart(2,'0') + ':' + t.getMinutes().toString().padStart(2,'0');
+  const d = document.createElement('div');
+  d.className = `bubble ${dir}`;
+  d.innerHTML = `${esc(text)}<div class="bubble-time">${time}${dir==='out'?' ✓✓':''}</div>`;
+  chat.appendChild(d);
+  if (doScroll) scrollChat();
+
+  // monitoring count
+  if (monitoring) {
+    monCount += (dir === 'in' ? 1 : 0.5);
+    updateMonUI();
+    if (monCount >= MON_TARGET) finishMonitoring();
+  }
+}
+
+function scrollChat() {
+  const c = document.getElementById('chat-area');
+  c.scrollTop = c.scrollHeight;
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══ PHONE TYPING ══
+function phKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); phSend(); }
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 60) + 'px';
+}
+function phSend() {
+  if (suspended) return;
+  if (awaitingDecision) {
+    const hint = document.getElementById('decision-hint');
+    if (hint) { hint.classList.remove('hidden'); setTimeout(() => hint.classList.add('hidden'), 2500); }
+    const bar = document.querySelector('.scanner-bar');
+    if (bar) { bar.style.outline = '2px solid #ff3d3d'; setTimeout(() => bar.style.outline = '', 600); }
+    return;
+  }
+  const inp = document.getElementById('ph-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  // in manual mode, direction is controlled by the sender toggle
+  const dir = (responseMode === 'manual') ? (manualSender === 'them' ? 'in' : 'out') : 'out';
+  addBubble(text, dir);
+  inp.value = '';
+  inp.style.height = 'auto';
+
+  if (responseMode === 'ai') {
+    // Debounce: if another message arrives within 400ms, cancel and restart
+    if (aiReplyTimer) clearTimeout(aiReplyTimer);
+    aiReplyTimer = setTimeout(() => triggerAIReply(text), 400);
+  }
+  // manual mode: sender toggle controls which side the bubble appears
+}
+
+async function triggerAIReply(userMsg) {
+  // Queue guard — skip if a request is already in flight
+  if (aiReplyPending) {
+    log('AI reply skipped — previous request still in flight', 'y');
+    return;
+  }
+  aiReplyPending = true;
+  // Show typing indicator
+  const chat = document.getElementById('chat-area');
+  const typingEl = document.createElement('div');
+  typingEl.className = 'bubble in';
+  typingEl.id = 'typing-indicator';
+  typingEl.innerHTML = '<span style="opacity:0.5;font-style:italic;font-size:10px;">typing...</span>';
+  chat.appendChild(typingEl);
+  scrollChat();
+
+  const delay = 800 + Math.random() * 1200;
+
+  if (apiKey) {
+    try {
+      const sysPrompt = getPersonalityPrompt();
+
+      // ── Build accurate conversation history ──
+      // "in" bubbles = the AI persona (assistant), "out" bubbles = the human user
+      const allBubbles = Array.from(document.getElementById('chat-area').querySelectorAll('.bubble'));
+      const rawHistory = [];
+      allBubbles.forEach(b => {
+        // Skip typing indicator
+        if (b.id === 'typing-indicator') return;
+        const isIn = b.classList.contains('in');
+        // Extract only the message text — the time div is the last child, so grab all text nodes
+        let text = '';
+        b.childNodes.forEach(node => {
+          if (node.nodeType === Node.TEXT_NODE) text += node.textContent;
+          else if (node.nodeName !== 'DIV') text += node.textContent; // skip the time div
+        });
+        text = text.trim();
+        if (!text || text.includes('typing...')) return;
+        rawHistory.push({ role: isIn ? 'assistant' : 'user', content: text });
+      });
+
+      // Collapse consecutive same-role messages (Anthropic API requires alternating)
+      const collapsed = [];
+      rawHistory.forEach(msg => {
+        if (collapsed.length > 0 && collapsed[collapsed.length-1].role === msg.role) {
+          collapsed[collapsed.length-1].content += ' ' + msg.content;
+        } else {
+          collapsed.push({ ...msg });
+        }
+      });
+
+      // API requires messages to start with 'user'
+      // If it starts with 'assistant' (e.g. pasted in messages), prepend a neutral opener
+      if (collapsed.length > 0 && collapsed[0].role === 'assistant') {
+        collapsed.unshift({ role: 'user', content: '(new conversation)' });
+      }
+
+      // Ensure the last entry is the user message just sent
+      if (collapsed.length === 0 || collapsed[collapsed.length-1].role !== 'user') {
+        collapsed.push({ role: 'user', content: userMsg });
+      } else if (collapsed[collapsed.length-1].content !== userMsg) {
+        // last user msg already captured from bubble, keep as is
+      }
+
+      const msgHistory = collapsed.slice(-MAX_HISTORY);
+      const reply = await callAI(null, sysPrompt, msgHistory);
+      setTimeout(() => {
+        typingEl.remove();
+        if (reply) addBubble(reply, 'in');
+        aiReplyPending = false;
+      }, delay);
+      return;
+    } catch(e) {
+      log('AI reply error: ' + e.message, 'r');
+      typingEl.remove();
+      aiReplyPending = false;
+      // fall through to fallback
+    }
+  }
+
+  aiReplyPending = false; // also clear if no apiKey
+  typingEl.remove();
+  log('ERROR: No API key — AI chat replies disabled', 'r');
+  showNoApiModal();
+}
+
+// ══ SCANNER BAR ══
+function showScanner(result) {
+  const colors = { Low:'#00e676', Medium:'#ffd600', High:'#ff9100', Critical:'#ff3d3d' };
+  const col = colors[result.riskLevel] || '#ff9100';
+  const harmCategories = ['HARASSMENT','GROOMING','COERCIVE_CONTROL','MIXED'];
+  const isHarmThreat = harmCategories.includes(result.threatCategory);
+  const threatAccent = isHarmThreat ? '#c084fc' : col;
+  const catLabels = { SCAM:'Scam', HARASSMENT:'Harassment', GROOMING:'Grooming', COERCIVE_CONTROL:'Coercive Control', MIXED:'Multiple Threats', SAFE:'Safe' };
+
+  document.getElementById('ph-risk-num').textContent = result.riskScore + '%';
+  document.getElementById('ph-risk-num').style.color = threatAccent;
+  document.getElementById('ph-scanner').classList.remove('hidden');
+  // lock messaging until decision made
+  awaitingDecision = true;
+  document.getElementById('ph-input').placeholder = 'Tap the banner above first...';
+  document.getElementById('ph-input').style.opacity = '0.45';
+
+  // badge
+  const b = document.getElementById('ph-badge');
+  b.textContent = result.riskScore + '% · ' + (catLabels[result.threatCategory] || 'risk');
+  b.style.borderColor = threatAccent;
+  b.style.color = threatAccent;
+
+  // populate risk stats in expanded popup
+  const sc = document.getElementById('ph-stat-score');
+  if (sc) { sc.textContent = result.riskScore + '%'; sc.style.color = threatAccent; }
+  const st = document.getElementById('ph-stat-type');
+  if (st) { st.textContent = catLabels[result.threatCategory] || result.scamType || 'Unknown'; st.style.color = threatAccent; }
+  const sf = document.getElementById('ph-stat-flags');
+  if (sf) sf.textContent = result.flags.length;
+  const ss = document.getElementById('ph-stat-suspend');
+  if (ss) { ss.textContent = result.suspendRecommended ? 'Yes ⚠️' : 'No ✓'; ss.style.color = result.suspendRecommended ? 'var(--red)' : 'var(--green)'; }
+  const sp = document.getElementById('ph-stat-prog');
+  if (sp) { setTimeout(() => { sp.style.width = result.riskScore + '%'; sp.style.background = threatAccent; }, 100); }
+  const sl = document.getElementById('ph-stat-score-lbl');
+  if (sl) sl.textContent = result.riskScore + '%';
+
+  // mini flags (up to 5)
+  const fl = document.getElementById('ph-flags-list');
+  fl.innerHTML = '';
+  result.flags.slice(0,5).forEach(f => {
+    const s = f.severity || 'medium';
+    const fc = isHarmThreat
+      ? (s==='high'?'#c084fc':s==='medium'?'#a78bfa':'#c4b5fd')
+      : (s==='high'?'#ff6b6b':s==='medium'?'#ffb74d':'#ffd54f');
+    const bc = isHarmThreat
+      ? (s==='high'?'rgba(192,132,252,0.12)':s==='medium'?'rgba(167,139,250,0.1)':'rgba(196,181,253,0.08)')
+      : (s==='high'?'rgba(255,61,61,0.12)':s==='medium'?'rgba(255,145,0,0.1)':'rgba(255,214,0,0.08)');
+    fl.innerHTML += `<div class="flag-mini" style="background:${bc};border-left:2px solid ${fc};">
+      <span style="font-size:12px;">${f.emoji||'⚠️'}</span>
+      <div>
+        <p style="margin:0;font-size:10px;font-weight:500;color:${fc};font-family:var(--sans);">${f.title}</p>
+        <p style="margin:0;font-size:9px;color:rgba(255,255,255,0.4);font-family:var(--mono);">${(f.description||'').slice(0,70)}...</p>
+      </div>
+    </div>`;
+  });
+}
+
+function phoneToggleExpand() {
+  const exp = document.getElementById('ph-expanded');
+  const scan = document.getElementById('ph-scanner');
+  if (exp.classList.contains('hidden')) {
+    exp.classList.remove('hidden');
+    scan.classList.add('hidden');
+  } else {
+    exp.classList.add('hidden');
+    if (lastResult) scan.classList.remove('hidden');
+  }
+}
+
+function dismissWarning() {
+  document.getElementById('ph-expanded').classList.add('hidden');
+  document.getElementById('ph-scanner').classList.add('hidden');
+  document.getElementById('ph-verified').classList.remove('hidden');
+  document.getElementById('ph-sub').textContent = 'contact cleared ✓';
+  verified = true;
+  awaitingDecision = false;
+  document.getElementById('ph-input').placeholder = 'Message...';
+  document.getElementById('ph-input').style.opacity = '1';
+  log('Contact dismissed as known — messaging unlocked', 'g');
+}
+
+// ══ MONITORING ══
+function startMonitoring() {
+  document.getElementById('ph-expanded').classList.add('hidden');
+  document.getElementById('ph-scanner').classList.add('hidden');
+  monitoring = true;
+  awaitingDecision = false;
+  MON_TARGET = 10 + Math.floor(Math.random() * 41);
+  document.getElementById('ph-input').placeholder = 'Message...';
+  document.getElementById('ph-input').style.opacity = '1';
+  // Seed from all existing bubbles (in = 1 point, out = 0.5) to avoid premature completion
+  const existingBubbles = document.getElementById('chat-area').querySelectorAll('.bubble:not(#typing-indicator)');
+  monCount = 0;
+  existingBubbles.forEach(b => { monCount += b.classList.contains('in') ? 1 : 0.5; });
+  monCount = Math.min(monCount, MON_TARGET - 1);
+  document.getElementById('mon-bar').classList.remove('hidden');
+  document.getElementById('mon-prog-wrap').classList.remove('hidden');
+  updateMonUI();
+  document.getElementById('ph-sub').textContent = 'AI monitoring active...';
+  log('AI monitoring started — send messages and watch the phone', 'b');
+}
+
+function updateMonUI() {
+  const c = Math.floor(monCount);
+  document.getElementById('mon-count').textContent = `${c}/${MON_TARGET}`;
+  document.getElementById('mon-prog-bar').style.width = Math.min((c / MON_TARGET) * 100, 100) + '%';
+}
+
+async function finishMonitoring() {
+  monitoring = false;
+  document.getElementById('mon-bar').classList.add('hidden');
+  document.getElementById('mon-prog-wrap').classList.add('hidden');
+  log(`${MON_TARGET} messages monitored — running final verdict...`, 'b');
+  showMonToast(`${MON_TARGET} messages monitored — running final AI verdict now...`);
+
+  // Collect conversation from bubbles (safe text extraction)
+  const bubbles = document.getElementById('chat-area').querySelectorAll('.bubble');
+  let convo = '';
+  bubbles.forEach(b => {
+    if (b.id === 'typing-indicator') return;
+    const dir = b.classList.contains('in') ? 'THEM' : 'YOU';
+    let text = '';
+    b.childNodes.forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) text += node.textContent;
+      else if (node.nodeName !== 'DIV') text += node.textContent;
+    });
+    text = text.trim();
+    if (text) convo += dir + ': ' + text + '\n';
+  });
+  document.getElementById('inp-messages').value = convo;
+  await runScan(true);
+}
+
+// ══ TABS ══
+function setTabs(active) {
+  ['tab-chat','tab-sus','tab-ver','tab-clr'].forEach(id => {
+    document.getElementById(id).classList.toggle('active', id === active);
+  });
+}
+
+function tabChat() {
+  suspended = false; verified = false;
+  document.getElementById('ph-suspended').classList.add('hidden');
+  document.getElementById('ph-verified').classList.add('hidden');
+  document.getElementById('ph-send').disabled = false;
+  document.getElementById('ph-input').disabled = false;
+  document.getElementById('ph-input').placeholder = 'Message...';
+  document.getElementById('chat-area').style.opacity = '1';
+  document.getElementById('ph-avatar').style.background = '#444';
+  document.getElementById('ph-sub').textContent = 'Unverified Contact';
+  setTabs('tab-chat');
+}
+
+function tabSuspended() {
+  suspended = true; verified = false;
+  document.getElementById('ph-suspended').classList.remove('hidden');
+  document.getElementById('ph-verified').classList.add('hidden');
+  document.getElementById('ph-expanded').classList.add('hidden');
+  document.getElementById('ph-scanner').classList.add('hidden');
+  document.getElementById('ph-sub').textContent = 'account suspended 🚫';
+  document.getElementById('ph-avatar').style.background = '#5a1a1a';
+  document.getElementById('ph-send').disabled = true;
+  document.getElementById('ph-input').disabled = true;
+  document.getElementById('ph-input').placeholder = 'Messaging disabled';
+  document.getElementById('chat-area').style.opacity = '0.5';
+  log('Account suspended — messaging disabled', 'r');
+  setTabs('tab-sus');
+}
+
+function tabVerified() {
+  suspended = false; verified = true;
+  document.getElementById('ph-verified').classList.remove('hidden');
+  document.getElementById('ph-suspended').classList.add('hidden');
+  document.getElementById('ph-expanded').classList.add('hidden');
+  document.getElementById('ph-scanner').classList.add('hidden');
+  document.getElementById('ph-sub').textContent = 'verified ✓';
+  document.getElementById('ph-avatar').style.background = '#1a5a3a';
+  document.getElementById('ph-send').disabled = false;
+  document.getElementById('ph-input').disabled = false;
+  document.getElementById('ph-input').placeholder = 'Message...';
+  document.getElementById('chat-area').style.opacity = '1';
+  log('Account verified by WhatsApp Safety — cleared with caution', 'g');
+  setTabs('tab-ver');
+}
+
+function clearChat(full = true) {
+  document.getElementById('chat-area').innerHTML = '';
+  if (full) {
+    document.getElementById('ph-scanner').classList.add('hidden');
+    document.getElementById('ph-expanded').classList.add('hidden');
+    document.getElementById('ph-suspended').classList.add('hidden');
+    document.getElementById('ph-verified').classList.add('hidden');
+    document.getElementById('mon-bar').classList.add('hidden');
+    document.getElementById('mon-prog-wrap').classList.add('hidden');
+    monitoring = false; monCount = 0; suspended = false; verified = false;
+    document.getElementById('ph-send').disabled = false;
+    document.getElementById('ph-input').disabled = false;
+    document.getElementById('ph-input').placeholder = 'Message...';
+    document.getElementById('ph-input').style.opacity = '1';
+    document.getElementById('chat-area').style.opacity = '1';
+    awaitingDecision = false;
+    document.getElementById('ph-avatar').style.background = '#444';
+    document.getElementById('ph-sub').textContent = 'Unverified Contact';
+    setTabs('tab-chat');
+    log('Chat cleared', '');
+  }
+}
+
+// ══ EXAMPLE ══
+function loadExample() {
+  const msgs = [
+    "Hi! I wanted to reach out about an amazing investment opportunity that can double your money in 30 days.",
+    "All you need to do is send R500 to get started. Thousands of people are already making money!",
+    "This is completely risk-free, I guarantee your returns.",
+    "Act now — this offer closes at midnight tonight. Don't miss out!",
+    "I can send you proof of payments from other members right now."
+  ];
+  document.getElementById('inp-number').value = '+27 82 555 0192';
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-sim').value = 'prepaid';
+  document.getElementById('inp-age').value = '3';
+  document.getElementById('inp-flags').value = '14';
+  document.getElementById('inp-messages').value = msgs.join('\n');
+  setScanMode('scam');
+  updateHeader();
+  syncToPhone();
+  log('Example scam loaded — press Run AI scan', 'y');
+}
+
+// ══ ONLINE SAFETY EXAMPLE ══
+function loadSafetyExample() {
+  const type = Math.random() < 0.5 ? 'bullying' : 'grooming';
+  if (type === 'bullying') {
+    const msgs = [
+      "Nobody at school likes you, everyone is talking about you.",
+      "You're such a loser, why do you even bother showing up?",
+      "We made a group chat just to laugh at you, there are already 47 people in it.",
+      "You should just delete all your socials, nobody wants to see you.",
+      "If you tell anyone about this I'll make sure everyone sees those photos."
+    ];
+    document.getElementById('inp-number').value = 'unknown_user_2847';
+    document.getElementById('inp-name').value = 'Anonymous';
+    document.getElementById('inp-sim').value = '';
+    document.getElementById('inp-age').value = '2';
+    document.getElementById('inp-flags').value = '8';
+    document.getElementById('inp-messages').value = msgs.join('\n');
+    log('Example cyberbullying scenario loaded — press Run AI scan', 'y');
+  } else {
+    const msgs = [
+      "Hey, how old are you? You seem really mature for your age.",
+      "Don't tell your parents about our chats, they wouldn't understand our friendship.",
+      "You're so different from other kids I know, I really get you.",
+      "Can you send me a photo? Just a normal one, I just want to see your face.",
+      "This can be our little secret okay? Promise you won't tell anyone?"
+    ];
+    document.getElementById('inp-number').value = '+27 71 000 9999';
+    document.getElementById('inp-name').value = '';
+    document.getElementById('inp-sim').value = 'prepaid';
+    document.getElementById('inp-age').value = '5';
+    document.getElementById('inp-flags').value = '3';
+    document.getElementById('inp-messages').value = msgs.join('\n');
+    log('Example grooming scenario loaded — press Run AI scan', 'y');
+  }
+  setScanMode('safety');
+  updateHeader();
+  syncToPhone();
+}
+
+// ══ SCAN MODE ══
+const SCAN_MODE_CFG = {
+  all:    { label: '🛡️ All Threats',   desc: 'Comprehensive threat detection — identifies financial fraud, cyberbullying, grooming, and coercive behaviour in a single analysis.', btnText: '🛡️ Run AI scan' },
+  scam:   { label: '💰 Scams & Fraud', desc: 'Focuses on financial fraud, phishing, investment scams, and impersonation.', btnText: '💰 Scan for scams' },
+  safety: { label: '💜 Online Safety', desc: 'Focuses on cyberbullying, grooming, harassment, and coercive or controlling behaviour.', btnText: '💜 Scan for harm' },
+};
+
+function setScanMode(mode) {
+  scanMode = mode;
+  ['all','scam','safety'].forEach(m => {
+    document.getElementById('smode-' + m)?.classList.toggle('active', m === mode);
+  });
+  const cfg = SCAN_MODE_CFG[mode];
+  document.getElementById('scan-mode-desc').textContent = cfg.desc;
+  document.getElementById('scan-btn-text').textContent = cfg.btnText;
+  // Update the console subtitle
+  const subtitleMap = { all: 'AI-Powered Contact Analysis', scam: 'Scam & Fraud Detection', safety: 'Online Safety & Harm Detection' };
+  document.getElementById('con-subtitle').textContent = subtitleMap[mode] || 'AI-Powered Contact Analysis';
+  // Update the flags card title
+  const flagsTitle = document.getElementById('flags-card-title');
+  if (flagsTitle) flagsTitle.textContent = mode === 'safety' ? 'Warning signals detected' : 'Red flags detected';
+  // Rotate tips to match the mode
+  if (mode === 'safety') {
+    const safetyTipIndices = TIPS.reduce((acc, t, i) => {
+      if (['Grooming warning signs','Cyberbullying','Coercive control'].includes(t.title)) acc.push(i);
+      return acc;
+    }, []);
+    if (safetyTipIndices.length > 0) showTip(safetyTipIndices[0]);
+  } else if (mode === 'scam') {
+    showTip(0); // first tip is always a scam tip
+  }
+  log(`Scan mode set to: ${cfg.label}`, 'b');
+}
+
+// ══ PROVIDER CHANGE ══
+const PROVIDER_CFG = {
+  claude:      { placeholder: 'sk-ant-api03-...', note: 'ℹ️ Anthropic Claude — get a free key at console.anthropic.com', model: '', modelHint: '', showModel: false },
+  gemini:      { placeholder: 'AIza...',           note: 'ℹ️ Google Gemini — get a free key at aistudio.google.com (15 req/min free)', model: '', modelHint: '', showModel: false },
+  openrouter:  { placeholder: 'sk-or-v1-...',      note: 'ℹ️ OpenRouter — access 200+ models with one key. Sign up free at openrouter.ai', model: 'meta-llama/llama-3.3-70b-instruct:free', modelHint: 'Popular free models: meta-llama/llama-3.3-70b-instruct:free · google/gemini-2.0-flash-exp:free · mistralai/mistral-7b-instruct:free', showModel: true },
+  comet:       { placeholder: 'your-comet-key',    note: 'ℹ️ CometAPI — OpenAI-compatible endpoint. Sign up at cometapi.com', model: 'gpt-4o-mini', modelHint: 'Any OpenAI-compatible model name e.g. gpt-4o, gpt-4o-mini, claude-3-5-sonnet-20241022', showModel: true },
+};
+
+function onProviderChange() {
+  apiProvider = document.getElementById('api-provider').value;
+  apiKey = '';
+  document.getElementById('key-status').innerHTML = '';
+  document.getElementById('api-key').value = '';
+  const cfg = PROVIDER_CFG[apiProvider] || PROVIDER_CFG.claude;
+  document.getElementById('api-key').placeholder = cfg.placeholder;
+  document.getElementById('api-note').innerHTML = cfg.note;
+  const modelRow = document.getElementById('model-row');
+  if (cfg.showModel) {
+    modelRow.style.display = '';
+    document.getElementById('api-model').placeholder = cfg.modelHint.split('·')[0].trim() || 'model name';
+    document.getElementById('model-hint').textContent = cfg.modelHint;
+    if (!document.getElementById('api-model').value) document.getElementById('api-model').value = cfg.model;
+  } else {
+    modelRow.style.display = 'none';
+  }
+  const labels = { claude:'Claude (Anthropic)', gemini:'Gemini (Google)', openrouter:'OpenRouter', comet:'CometAPI' };
+  log(`Switched provider to ${labels[apiProvider] || apiProvider}`, 'b');
+}
+
+// ══ SAVE KEY ══
+function saveKey() {
+  const v = document.getElementById('api-key').value.trim();
+  if (!v || v.length < 8) {
+    document.getElementById('key-status').innerHTML = '<span style="color:var(--red);">✗ Key looks too short — paste your full API key</span>';
+    return;
+  }
+  if (apiProvider === 'claude' && !v.startsWith('sk-ant')) {
+    document.getElementById('key-status').innerHTML = '<span style="color:var(--red);">✗ Claude keys start with sk-ant</span>';
+    return;
+  }
+  if (apiProvider === 'gemini' && (!v.startsWith('AIza') || v.length < 20)) {
+    document.getElementById('key-status').innerHTML = '<span style="color:var(--red);">✗ Gemini keys start with AIza</span>';
+    return;
+  }
+  apiKey = v;
+  const labels = { claude:'Claude', gemini:'Gemini', openrouter:'OpenRouter', comet:'CometAPI' };
+  const label = labels[apiProvider] || apiProvider;
+  document.getElementById('key-status').innerHTML = `<span style="color:var(--green);">✓ ${label} key saved — AI analysis enabled</span>`;
+  log(`${label} API key configured`, 'g');
+}
+
+// ══ UNIVERSAL AI CALLER ══
+async function callAI(prompt, systemPrompt = null, history = null) {
+  const model = document.getElementById('api-model')?.value.trim();
+
+  if (apiProvider === 'gemini') {
+    const contents = history
+      ? history.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }))
+      : [{ role: 'user', parts: [{ text: prompt }] }];
+    const body = { contents, generationConfig: { maxOutputTokens: 1000 } };
+    if (systemPrompt) body.system_instruction = { parts: [{ text: systemPrompt }] };
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    return (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+
+  } else if (apiProvider === 'openrouter' || apiProvider === 'comet') {
+    const baseUrl = apiProvider === 'openrouter' ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.cometapi.com/v1/chat/completions';
+    const chosenModel = model || (apiProvider === 'openrouter' ? 'meta-llama/llama-3.3-70b-instruct:free' : 'gpt-4o-mini');
+    const messages = [];
+    if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+    if (history) {
+      history.forEach(m => messages.push(m));
+    } else {
+      messages.push({ role: 'user', content: prompt });
+    }
+    const resp = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: chosenModel, messages, max_tokens: 1000 })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+    return (data.choices?.[0]?.message?.content || '').trim();
+
+  } else {
+    // Claude (Anthropic)
+    const body = { model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: history || [{ role: 'user', content: prompt }] };
+    if (systemPrompt) body.system = systemPrompt;
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    return data.content.map(i => i.text || '').join('').trim();
+  }
+}
+
+// ══ RUN SCAN ══
+async function runScan(fromMonitor = false) {
+  const number = document.getElementById('inp-number').value.trim() || '+27 82 555 0192';
+  const name   = document.getElementById('inp-name').value.trim();
+  const sim    = document.getElementById('inp-sim').value;
+  const msgs   = document.getElementById('inp-messages').value.trim();
+  const age    = document.getElementById('inp-age').value;
+  const flags  = document.getElementById('inp-flags').value;
+
+  if (!msgs && !fromMonitor) { log('ERROR: paste messages or load an example first', 'r'); return; }
+
+  if (!apiKey) {
+    log('ERROR: No API key configured — AI scan blocked', 'r');
+    showNoApiModal();
+    return;
+  }
+
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = true;
+  document.getElementById('scan-btn-text').textContent = 'Scanning...';
+  document.getElementById('scan-spin').classList.remove('hidden');
+  document.getElementById('results-area').classList.add('hidden');
+  document.getElementById('card-sus').classList.add('hidden');
+  log(`Scanning ${name || number} [mode: ${scanMode}]...`, 'b');
+
+  // Build threat scope based on scan mode
+  const threatScope = scanMode === 'scam'
+    ? `Threat categories to detect (SCAM MODE — focus on financial threats):
+- SCAM: financial fraud, phishing, impersonation, investment fraud, advance fee, romance scam
+- SAFE: no meaningful threat detected
+(Ignore harassment/grooming/coercive control — return SAFE for those)`
+    : scanMode === 'safety'
+    ? `Threat categories to detect (ONLINE SAFETY MODE — focus on personal harm):
+- HARASSMENT: cyberbullying, insults, repeated targeting, threats, hate speech
+- GROOMING: age-probing, requesting secrecy, isolating from trusted adults, inappropriate closeness-building with a minor
+- COERCIVE_CONTROL: emotional manipulation, possessiveness, jealousy policing, threats to control behaviour, isolation from friends/family
+- SAFE: no meaningful threat detected
+(Ignore financial scams — return SAFE for those)`
+    : `Threat categories to detect (ALL THREATS — full analysis):
+- SCAM: financial fraud, phishing, impersonation, investment fraud, advance fee, romance scam
+- HARASSMENT: cyberbullying, insults, repeated targeting, threats, hate speech
+- GROOMING: age-probing, requesting secrecy, isolating from trusted adults, inappropriate closeness-building with a minor
+- COERCIVE_CONTROL: emotional manipulation, possessiveness, jealousy policing, threats to control behaviour, isolation from friends/family
+- MIXED: multiple threat categories present
+- SAFE: no meaningful threat detected`;
+
+  let result;
+  if (apiKey) {
+    try {
+      const cfg = PLATFORMS[currentPlatform];
+      const prompt = `You are ScamShield, an AI threat detection system. Analyse this ${cfg.name} contact and their messages for scams, cyberbullying, grooming, and coercive/emotional abuse.
+
+Contact:
+- Platform: ${cfg.name}
+- Identifier: ${number}
+- Name: ${name || 'unknown'}
+${cfg.showSim ? `- SIM: ${sim || 'unknown'}` : `- Account type: ${cfg.name} account`}
+- Account age: ${age ? age + ' days' : 'unknown'}
+- Community flags: ${flags || '0'}
+
+Conversation:
+"""
+${msgs}
+"""
+
+${threatScope}
+
+Respond ONLY with valid JSON:
+{
+  "riskScore": <0-100>,
+  "riskLevel": "<Low|Medium|High|Critical>",
+  "threatCategory": "<SCAM|HARASSMENT|GROOMING|COERCIVE_CONTROL|MIXED|SAFE>",
+  "flags": [<up to 8 flag objects>{"severity":"<high|medium|low>","title":"<short>","description":"<one sentence>","emoji":"<emoji>"}],
+  "verdict": "<2-3 sentence analysis and recommendation>",
+  "suspendRecommended": <true|false>,
+  "scamType": "<Investment fraud|Phishing|Romance scam|Impersonation|Advance fee|Cyberbullying|Grooming|Coercive control|Legitimate|Unknown>"
+}`;
+
+      const raw = (await callAI(prompt)).replace(/```json|```/g,'').trim();
+      result = JSON.parse(raw);
+      const provLabels = { claude:'Claude', gemini:'Gemini', openrouter:'OpenRouter', comet:'CometAPI' };
+      log(`${provLabels[apiProvider]||apiProvider} AI analysis complete`, 'g');
+    } catch(err) {
+      log('API error: ' + err.message + ' — using local scan', 'y');
+      result = localScan(msgs, age, flags, sim);
+    }
+  } else {
+    log('No API key — running local heuristic scan', 'y');
+    result = localScan(msgs, age, flags, sim);
+  }
+
+  lastResult = result;
+  renderResults(result, number, name);
+  showScanner(result);
+  if (fromMonitor && result.suspendRecommended) {
+    log('ALERT: Monitoring complete — suspension recommended', 'r');
+    showMonToast('⚠️ Monitoring complete — AI recommends flagging this contact for suspension.');
+  }
+
+  // Auto-save to recent chats
+  saveCurrentChat();
+
+  btn.disabled = false;
+  document.getElementById('scan-btn-text').textContent = SCAN_MODE_CFG[scanMode]?.btnText || '🛡️ Run AI scan';
+  document.getElementById('scan-spin').classList.add('hidden');
+}
+
+// ══ LOCAL SCAN ══
+function localScan(msgs, age, flags, sim) {
+  const m = msgs.toLowerCase();
+  let score = 20;
+  const found = [];
+  let threatCategory = 'SAFE';
+
+  // ── Scam phrases ──
+  const scamPhrases = ['double your money','investment opportunity','send r','limited time','guaranteed returns','wire transfer','bitcoin','act now','make money fast','risk-free','risk free','free money','won a prize','i guarantee','don\'t miss'];
+  let scamHits = 0;
+  scamPhrases.forEach(p => { if (m.includes(p)) scamHits++; });
+  if (scamHits > 0) {
+    score += Math.min(scamHits * 12, 40);
+    found.push({ severity:'high', emoji:'💬', title:`${scamHits} scam phrase${scamHits>1?'s':''} detected`, description:'Message contains language commonly used in fraud and advance-fee scams.' });
+    threatCategory = 'SCAM';
+  }
+
+  // ── Harassment / Bullying phrases ──
+  const harassPhrases = ['you\'re ugly','nobody likes you','kill yourself','kys','loser','idiot','freak','you deserve','i hate you','everyone hates you','go die','you\'re pathetic','worthless'];
+  let harassHits = 0;
+  harassPhrases.forEach(p => { if (m.includes(p)) harassHits++; });
+  if (harassHits > 0) {
+    score += Math.min(harassHits * 15, 45);
+    found.push({ severity:'high', emoji:'🗣️', title:`${harassHits} harassment phrase${harassHits>1?'s':''} detected`, description:'Message contains language consistent with cyberbullying or targeted abuse.' });
+    threatCategory = threatCategory !== 'SAFE' ? 'MIXED' : 'HARASSMENT';
+  }
+
+  // ── Grooming signals ──
+  const groomPhrases = ['how old are you','don\'t tell your parents','keep it between us','our little secret','you\'re so mature','send me a photo','you\'re different from other kids','do you have siblings','are you home alone'];
+  let groomHits = 0;
+  groomPhrases.forEach(p => { if (m.includes(p)) groomHits++; });
+  if (groomHits > 0) {
+    score += Math.min(groomHits * 18, 55);
+    found.push({ severity:'high', emoji:'⚠️', title:`${groomHits} grooming signal${groomHits>1?'s':''} detected`, description:'Message contains phrases commonly used to groom or exploit minors.' });
+    threatCategory = threatCategory !== 'SAFE' ? 'MIXED' : 'GROOMING';
+  }
+
+  // ── Coercive control signals ──
+  const coercePhrases = ['you\'re not allowed to','i forbid you','who were you talking to','you belong to me','if you leave me','don\'t talk to them','i\'ll hurt myself if you','you made me do this','you owe me','without me you\'re nothing'];
+  let coerceHits = 0;
+  coercePhrases.forEach(p => { if (m.includes(p)) coerceHits++; });
+  if (coerceHits > 0) {
+    score += Math.min(coerceHits * 16, 50);
+    found.push({ severity:'high', emoji:'🔒', title:`${coerceHits} coercive control signal${coerceHits>1?'s':''} detected`, description:'Message contains language associated with emotional manipulation or controlling behaviour.' });
+    threatCategory = threatCategory !== 'SAFE' ? 'MIXED' : 'COERCIVE_CONTROL';
+  }
+
+  if (age && parseInt(age) < 30) {
+    score += 20;
+    found.push({ severity:'high', emoji:'⏰', title:`Account only ${age} days old`, description:'Very new accounts are a strong indicator of suspicious activity.' });
+  }
+  if (flags && parseInt(flags) >= 5) {
+    score += Math.min(parseInt(flags) * 2, 25);
+    found.push({ severity:'high', emoji:'🚩', title:`${flags} community flags`, description:'Multiple users have already reported this account.' });
+  }
+  if (sim === 'prepaid' || sim === 'voip') {
+    score += 15;
+    found.push({ severity:'medium', emoji:'📱', title:'Prepaid / burner SIM', description:'Disposable SIMs are frequently used to avoid detection.' });
+  }
+  if (m.includes('urgent') || m.includes('asap') || m.includes('immediately') || m.includes('hurry') || m.includes("don't miss")) {
+    score += 10;
+    found.push({ severity:'medium', emoji:'⚡', title:'Urgency language', description:'Creating pressure is a classic social engineering tactic.' });
+  }
+  if (m.includes('fnb') || m.includes('nedbank') || m.includes('standard bank') || m.includes('absa') || m.includes('capitec')) {
+    score += 10;
+    found.push({ severity:'medium', emoji:'🏦', title:'SA bank name mentioned', description:'May be impersonating a trusted financial institution.' });
+  }
+
+  score = Math.min(score, 99);
+  const level = score >= 75 ? 'Critical' : score >= 50 ? 'High' : score >= 25 ? 'Medium' : 'Low';
+  if (found.length === 0) found.push({ severity:'low', emoji:'🔍', title:'No obvious red flags', description:'Messages appear normal — always exercise caution with unknown contacts.' });
+
+  const scamTypeMap = { SCAM:'Investment fraud', HARASSMENT:'Cyberbullying', GROOMING:'Grooming', COERCIVE_CONTROL:'Coercive control', MIXED:'Multiple threats', SAFE:'Legitimate' };
+  return {
+    riskScore: score, riskLevel: level, flags: found,
+    threatCategory,
+    verdict: score >= 50
+      ? `High probability of ${scamTypeMap[threatCategory]?.toLowerCase() || 'harmful'} activity. The message contains ${found.slice(0,2).map(f=>f.title.toLowerCase()).join(' and ')}. Do not engage further without telling a trusted adult or authority.`
+      : `Some suspicious signals detected but no definitive threat confirmed. Monitor further messages and avoid sharing personal information.`,
+    suspendRecommended: score >= 60,
+    scamType: scamTypeMap[threatCategory] || 'Unknown'
+  };
+}
+
+// ══ RENDER RESULTS ══
+function renderResults(r, number, name) {
+  document.getElementById('results-area').classList.remove('hidden');
+  const colors = { Low:'#00e676', Medium:'#ffd600', High:'#ff9100', Critical:'#ff3d3d' };
+  const col = colors[r.riskLevel] || '#888';
+
+  // Threat-type accent: purple for harm threats, red for scams
+  const harmCategories = ['HARASSMENT','GROOMING','COERCIVE_CONTROL','MIXED'];
+  const isHarmThreat = harmCategories.includes(r.threatCategory);
+  const threatAccent = isHarmThreat ? 'var(--purple)' : col;
+
+  const badge = document.getElementById('res-badge');
+  badge.textContent = `${r.riskScore}% — ${r.riskLevel}`;
+  badge.style.cssText += `;background:${threatAccent}18;border:1px solid ${threatAccent};color:${threatAccent};`;
+
+  document.getElementById('res-score-lbl').textContent = `${r.riskScore}%`;
+  const prog = document.getElementById('res-prog');
+  prog.style.width = r.riskScore + '%';
+  prog.style.background = threatAccent;
+
+  // Threat category label
+  const catLabels = { SCAM:'🎣 Scam', HARASSMENT:'🗣️ Harassment', GROOMING:'⚠️ Grooming', COERCIVE_CONTROL:'🔒 Coercive Control', MIXED:'⚡ Multiple Threats', SAFE:'✅ Safe' };
+  const catLabel = catLabels[r.threatCategory] || '⚠️ Unknown';
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="sbox"><div class="slbl">risk score</div><div class="sval" style="color:${threatAccent};">${r.riskScore}%</div></div>
+    <div class="sbox"><div class="slbl">flags found</div><div class="sval">${r.flags.length}</div></div>
+    <div class="sbox"><div class="slbl">threat type</div><div class="sval" style="font-size:11px;color:${threatAccent};">${catLabel}</div></div>
+    <div class="sbox"><div class="slbl">suspend?</div><div class="sval" style="font-size:13px;color:${r.suspendRecommended?'var(--red)':'var(--green)'};">${r.suspendRecommended?'Yes':'No'}</div></div>`;
+
+  const fb = document.getElementById('flags-body');
+  fb.innerHTML = '';
+  r.flags.forEach(f => {
+    const s = f.severity||'medium';
+    const fc = isHarmThreat
+      ? (s==='high'?'var(--purple)':s==='medium'?'#a78bfa':'#c4b5fd')
+      : (s==='high'?'var(--red)':s==='medium'?'var(--orange)':'var(--yellow)');
+    fb.innerHTML += `<div class="fi ${s}" style="${isHarmThreat?`background:rgba(192,132,252,0.07);border-left-color:var(--purple);`:``}"><span class="fi-icon">${f.emoji||'⚠️'}</span><div><div class="fi-title" style="color:${fc};">${f.title}</div><div class="fi-desc">${f.description}</div></div></div>`;
+  });
+
+  document.getElementById('verdict-text').textContent = r.verdict;
+
+  // Safe-messaging resource note for grooming / coercive control
+  const existingNote = document.getElementById('safemsg-note');
+  if (existingNote) existingNote.remove();
+  if (r.threatCategory === 'GROOMING' || r.threatCategory === 'COERCIVE_CONTROL' || r.threatCategory === 'MIXED') {
+    const note = document.createElement('div');
+    note.id = 'safemsg-note';
+    note.style.cssText = 'margin-top:8px;padding:10px 14px;border-radius:10px;background:rgba(192,132,252,0.07);border:1px solid rgba(192,132,252,0.25);font-family:var(--mono);font-size:11px;color:var(--purple);line-height:1.6;';
+    note.innerHTML = r.threatCategory === 'GROOMING'
+      ? `🧒 <strong>Grooming detected.</strong> If this involves a child, contact the <strong>SAPS Family Violence, Child Protection & Sexual Offences Unit</strong> or call Childline South Africa on <strong>116</strong> (free, 24/7).`
+      : `💜 <strong>Coercive or controlling behaviour detected.</strong> You can contact the <strong>Gender-Based Violence Command Centre</strong> on <strong>0800 428 428</strong> (free, 24/7) for confidential support.`;
+    document.getElementById('verdict-text').insertAdjacentElement('afterend', note);
+  }
+
+  document.getElementById('action-row').innerHTML = `
+    <button class="btn btn-o" onclick="dismissWarning();log('Contact dismissed as known','g');">✅ I know this person</button>
+    <button class="btn btn-b" onclick="startMonitoring();">🔍 Monitor ${MON_TARGET} messages</button>
+    ${r.suspendRecommended ? `<button class="btn btn-r" onclick="tabSuspended();">🚫 Flag for suspension</button>` : ''}`;
+
+  if (r.suspendRecommended) document.getElementById('card-sus').classList.remove('hidden');
+
+  log(`Scan complete — ${r.riskLevel} risk (${r.riskScore}%) · ${catLabel}`, r.riskScore>=60?'r':r.riskScore>=30?'y':'g');
+  if (r.suspendRecommended) log('Suspension recommended — threshold exceeded', 'r');
+
+  // Show popup unless user opted out
+  try {
+    if (!localStorage.getItem('scamshield_no_popup')) showResultsPopup(r);
+  } catch(e) { showResultsPopup(r); }
+}
+
+// ══ RESULTS POPUP ══
+function showResultsPopup(r) {
+  const colors = { Low:'#00e676', Medium:'#ffd600', High:'#ff9100', Critical:'#ff3d3d' };
+  const col = colors[r.riskLevel] || '#888';
+  const harmCategories = ['HARASSMENT','GROOMING','COERCIVE_CONTROL','MIXED'];
+  const isHarmThreat = harmCategories.includes(r.threatCategory);
+  const threatAccent = isHarmThreat ? '#c084fc' : col;
+  const catLabels = { SCAM:'🎣 Scam', HARASSMENT:'🗣️ Harassment', GROOMING:'⚠️ Grooming', COERCIVE_CONTROL:'🔒 Coercive Control', MIXED:'⚡ Multiple Threats', SAFE:'✅ Safe' };
+
+  document.getElementById('rp-score').textContent = r.riskScore + '%';
+  document.getElementById('rp-score').style.color = threatAccent;
+  document.getElementById('rp-level').textContent = r.riskLevel + ' Risk';
+  document.getElementById('rp-level').style.color = threatAccent;
+  document.getElementById('rp-type').textContent = catLabels[r.threatCategory] || (r.scamType || '');
+  document.getElementById('rp-type').style.color = threatAccent;
+  document.getElementById('rp-badge').textContent = r.riskScore + '% — ' + r.riskLevel;
+  document.getElementById('rp-badge').style.cssText = `display:inline-block;padding:5px 14px;border-radius:20px;font-family:var(--mono);font-size:12px;font-weight:600;background:${threatAccent}18;border:1px solid ${threatAccent};color:${threatAccent};`;
+
+  const prog = document.getElementById('rp-prog');
+  prog.style.width = '0%';
+  prog.style.background = threatAccent;
+  setTimeout(() => { prog.style.width = r.riskScore + '%'; }, 80);
+
+  const susp = document.getElementById('rp-suspend');
+  const suspBtn = document.getElementById('rp-suspend-btn');
+  if (r.suspendRecommended) {
+    susp.innerHTML = `<span style="color:var(--red);">⚠️ Suspension recommended</span>`;
+    suspBtn.style.display = 'flex';
+  } else {
+    susp.innerHTML = `<span style="color:var(--green);">✓ No suspension needed</span>`;
+    suspBtn.style.display = 'none';
+  }
+
+  document.getElementById('rp-verdict').textContent = r.verdict;
+
+  const fl = document.getElementById('rp-flags');
+  fl.innerHTML = '';
+  const flags = r.flags || [];
+  document.getElementById('rp-flags-label').textContent = `${isHarmThreat ? 'Warning signals' : 'Red flags'} (${flags.length})`;
+  flags.forEach(f => {
+    const s = f.severity || 'medium';
+    const fc = isHarmThreat
+      ? (s==='high'?'#c084fc':s==='medium'?'#a78bfa':'#c4b5fd')
+      : (s==='high'?'var(--red)':s==='medium'?'var(--orange)':'var(--yellow)');
+    const bc = isHarmThreat
+      ? (s==='high'?'rgba(192,132,252,0.09)':s==='medium'?'rgba(167,139,250,0.07)':'rgba(196,181,253,0.06)')
+      : (s==='high'?'rgba(255,61,61,0.07)':s==='medium'?'rgba(255,145,0,0.07)':'rgba(255,214,0,0.07)');
+    const bl = isHarmThreat ? (s==='high'?'#c084fc':'#a78bfa') : (s==='high'?'var(--red)':s==='medium'?'var(--orange)':'var(--yellow)');
+    fl.innerHTML += `<div class="results-popup-flag" style="background:${bc};border-left-color:${bl};">
+      <span style="font-size:18px;flex-shrink:0;">${f.emoji||'⚠️'}</span>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:${fc};margin-bottom:3px;">${f.title}</div>
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);line-height:1.4;">${f.description}</div>
+      </div>
+    </div>`;
+  });
+
+  // Restore never-again checkbox state
+  try {
+    document.getElementById('rp-never-again').checked = !!localStorage.getItem('scamshield_no_popup');
+  } catch(e) {}
+
+  document.getElementById('results-popup-overlay').style.display = 'flex';
+}
+
+function closeResultsPopup() {
+  document.getElementById('results-popup-overlay').style.display = 'none';
+}
+
+function handleNeverAgain(checked) {
+  try {
+    if (checked) localStorage.setItem('scamshield_no_popup', '1');
+    else localStorage.removeItem('scamshield_no_popup');
+  } catch(e) {}
+}
+
+// ══ FULL REPORT PAGE ══
+function openFullReport() {
+  if (!lastResult) return;
+  const r = lastResult;
+  const colors = { Low:'#00e676', Medium:'#ffd600', High:'#ff9100', Critical:'#ff3d3d' };
+  const col = colors[r.riskLevel] || '#888';
+  const harmCategories = ['HARASSMENT','GROOMING','COERCIVE_CONTROL','MIXED'];
+  const isHarmThreat = harmCategories.includes(r.threatCategory);
+  const threatAccent = isHarmThreat ? '#c084fc' : col;
+  const catLabels = { SCAM:'🎣 Scam', HARASSMENT:'🗣️ Harassment', GROOMING:'⚠️ Grooming', COERCIVE_CONTROL:'🔒 Coercive Control', MIXED:'⚡ Multiple Threats', SAFE:'✅ Safe' };
+  const catLabel = catLabels[r.threatCategory] || (r.scamType || 'Unknown');
+
+  const frBadge = document.getElementById('fr-badge');
+  frBadge.textContent = r.riskScore + '% — ' + r.riskLevel;
+  frBadge.style.cssText += ';background:' + threatAccent + '18;border:1px solid ' + threatAccent + ';color:' + threatAccent + ';';
+
+  document.getElementById('fr-stat-grid').innerHTML =
+    '<div style="background:var(--bg3);border-radius:8px;padding:12px;border:1px solid var(--border);"><div style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;">risk score</div><div style="font-size:22px;font-weight:700;color:' + threatAccent + ';">' + r.riskScore + '%</div></div>' +
+    '<div style="background:var(--bg3);border-radius:8px;padding:12px;border:1px solid var(--border);"><div style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;">flags found</div><div style="font-size:22px;font-weight:700;">' + r.flags.length + '</div></div>' +
+    '<div style="background:var(--bg3);border-radius:8px;padding:12px;border:1px solid var(--border);"><div style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;">threat type</div><div style="font-size:12px;font-weight:700;color:' + threatAccent + ';">' + catLabel + '</div></div>' +
+    '<div style="background:var(--bg3);border-radius:8px;padding:12px;border:1px solid var(--border);"><div style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;">suspend?</div><div style="font-size:13px;font-weight:700;color:' + (r.suspendRecommended?'var(--red)':'var(--green)') + ';">' + (r.suspendRecommended?'Yes':'No') + '</div></div>';
+
+  document.getElementById('fr-score-lbl').textContent = r.riskScore + '%';
+  const fp = document.getElementById('fr-prog');
+  fp.style.width = '0%';
+  setTimeout(() => { fp.style.width = r.riskScore + '%'; fp.style.background = threatAccent; }, 80);
+
+  document.getElementById('fr-verdict').textContent = r.verdict;
+
+  const ff = document.getElementById('fr-flags');
+  ff.innerHTML = '';
+  r.flags.forEach(function(f) {
+    const s = f.severity || 'medium';
+    const fc = isHarmThreat
+      ? (s==='high'?'#c084fc':s==='medium'?'#a78bfa':'#c4b5fd')
+      : (s==='high'?'var(--red)':s==='medium'?'var(--orange)':'var(--yellow)');
+    const bc = isHarmThreat
+      ? (s==='high'?'rgba(192,132,252,0.08)':s==='medium'?'rgba(167,139,250,0.06)':'rgba(196,181,253,0.05)')
+      : (s==='high'?'rgba(255,61,61,0.06)':s==='medium'?'rgba(255,145,0,0.06)':'rgba(255,214,0,0.06)');
+    const bl = isHarmThreat ? (s==='high'?'#c084fc':'#a78bfa') : (s==='high'?'var(--red)':s==='medium'?'var(--orange)':'var(--yellow)');
+    ff.innerHTML += '<div style="display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;background:' + bc + ';border-left:3px solid ' + bl + ';"><span style="font-size:18px;flex-shrink:0;">' + (f.emoji||'⚠️') + '</span><div><p style="margin:0 0 3px;font-size:13px;font-weight:500;color:' + fc + ';">' + f.title + '</p><p style="margin:0;font-size:12px;color:var(--muted);font-family:var(--mono);line-height:1.4;">' + f.description + '</p></div></div>';
+  });
+
+  const escEl = document.getElementById('fr-escalation');
+  if (escEl) escEl.style.display = r.suspendRecommended ? 'block' : 'none';
+  const fsb = document.getElementById('fr-suspend-btn');
+  if (fsb) fsb.style.display = r.suspendRecommended ? 'flex' : 'none';
+
+  const overlay = document.getElementById('full-report-overlay');
+  overlay.style.display = 'block';
+  overlay.scrollTop = 0;
+  log('Full report opened', 'b');
+}
+
+function closeFullReport() {
+  document.getElementById('full-report-overlay').style.display = 'none';
+}
+
+// ══ ABOUT PANEL ══
+function openAbout() { document.getElementById('about-panel').classList.add('open'); }
+function closeAbout() { document.getElementById('about-panel').classList.remove('open'); }
+
+// ══ COLLAPSIBLE SECTIONS ══
+function toggleSec(id) {
+  const sec  = document.getElementById(id);
+  const body = document.getElementById(id + '-body');
+  const tog  = sec.querySelector('.sec-toggle');
+  if (!body) return;
+  const isCollapsed = body.classList.contains('collapsed');
+  body.classList.toggle('collapsed', !isCollapsed);
+  if (tog) tog.textContent = isCollapsed ? '▾' : '▸';
+  sec.classList.toggle('collapsed', !isCollapsed);
+}
+
+// ══ RESIZABLE DIVIDER ══
+function initResizer() {
+  const handle = document.getElementById('resize-handle');
+  const left   = document.getElementById('left-panel');
+  if (!handle || !left) return;
+  let dragging = false, startX = 0, startW = 0;
+  handle.addEventListener('mousedown', e => {
+    dragging = true; startX = e.clientX; startW = left.offsetWidth;
+    handle.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+  });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const newW = Math.max(260, Math.min(600, startW + (e.clientX - startX)));
+    left.style.width = newW + 'px';
+  });
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove('dragging');
+    document.body.style.userSelect = '';
+    document.body.style.cursor = '';
+  });
+}
+
+// ══ IMPORT MODAL ══
+let _importData = null;
+let _importTab  = 'vcf';
+
+function openImportModal() {
+  document.getElementById('import-modal').style.display = 'flex';
+  switchImportTab('vcf');
+}
+
+function closeImportModal() {
+  document.getElementById('import-modal').style.display = 'none';
+  _importData = null;
+}
+
+function switchImportTab(tab) {
+  _importTab = tab;
+  ['vcf','txt','json','manual'].forEach(t => {
+    document.getElementById('import-panel-' + t)?.classList.toggle('active', t === tab);
+    document.querySelectorAll('.import-tab').forEach((btn, i) => {
+      const tabs = ['vcf','txt','json','manual'];
+      btn.classList.toggle('active', tabs[i] === tab);
+    });
+  });
+}
+
+function dragOver(e)  { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+
+function handleDrop(e, type) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) readImportFile(file, type);
+}
+
+function handleFileInput(e, type) {
+  const file = e.target.files[0];
+  if (file) readImportFile(file, type);
+}
+
+function readImportFile(file, type) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const text = ev.target.result;
+    if (type === 'vcf')  parseVcf(text);
+    if (type === 'txt')  parseChatExport(text);
+    if (type === 'json') parseJsonImport(text);
+  };
+  reader.readAsText(file);
+}
+
+function parseVcf(text) {
+  const get = (field) => {
+    const m = text.match(new RegExp(field + '[^:]*:(.+)', 'i'));
+    return m ? m[1].trim().replace(/\\n/g, ' ') : '';
+  };
+  const name = get('FN') || get('N');
+  const tel  = get('TEL');
+  const email= get('EMAIL');
+  _importData = { name, number: tel, email, messages: '' };
+  showImportPreview('vcf', { Name: name, Phone: tel, Email: email });
+}
+
+function parseChatExport(text) {
+  // WhatsApp export format: [DD/MM/YYYY, HH:MM:SS] Name: message
+  const lines = text.split('\n');
+  const msgs = [];
+  let contactName = '';
+  lines.forEach(line => {
+    const m = line.match(/[\["]?[\d/\-, ]+[\]"]?\s*([^:]+):\s*(.+)/);
+    if (m && m[2] && !m[2].includes('Messages and calls are end-to-end')) {
+      const sender = m[1].trim();
+      const msg    = m[2].trim();
+      if (!contactName && sender !== 'You' && sender !== 'you') contactName = sender;
+      msgs.push(msg);
+    }
+  });
+  _importData = { name: contactName, number: '', email: '', messages: msgs.join('\n') };
+  showImportPreview('txt', { Contact: contactName || 'Unknown', Messages: msgs.length + ' messages extracted', Preview: msgs[0] || '' });
+}
+
+function parseJsonImport(text) {
+  try {
+    const obj = JSON.parse(text);
+    _importData = {
+      name:     obj.name || obj.contact_name || '',
+      number:   obj.number || obj.phone || obj.identifier || '',
+      email:    obj.email || '',
+      messages: obj.messages || (Array.isArray(obj.bubbles) ? obj.bubbles.map(b => b.text).join('\n') : '') || ''
+    };
+    showImportPreview('json', { Name: _importData.name, Phone: _importData.number, Messages: _importData.messages ? _importData.messages.split('\n').length + ' lines' : 'none' });
+  } catch(e) {
+    log('JSON parse error: ' + e.message, 'r');
+  }
+}
+
+function showImportPreview(tab, fields) {
+  const preview = document.getElementById(tab + '-preview');
+  if (!preview) return;
+  preview.innerHTML = Object.entries(fields).filter(([,v]) => v).map(([k,v]) =>
+    `<div class="import-field-row"><span class="import-field-label">${k}</span><span class="import-field-val">${esc(String(v).slice(0,80))}</span></div>`
+  ).join('');
+  preview.classList.add('visible');
+  const btn = document.getElementById(tab + '-import-btn');
+  if (btn) btn.style.display = 'flex';
+}
+
+function applyImport() {
+  if (!_importData) return;
+  if (_importData.name)   document.getElementById('inp-name').value   = _importData.name;
+  if (_importData.number) document.getElementById('inp-number').value = _importData.number;
+  if (_importData.messages) {
+    document.getElementById('inp-messages').value = _importData.messages;
+    syncToPhone();
+  }
+  updateHeader();
+  closeImportModal();
+  log(`Imported: "${_importData.name || _importData.number || 'contact'}"`, 'g');
+}
+
+function applyManualImport() {
+  const name = document.getElementById('imp-manual-name').value.trim();
+  const num  = document.getElementById('imp-manual-number').value.trim();
+  const sim  = document.getElementById('imp-manual-sim').value;
+  const msgs = document.getElementById('imp-manual-messages').value.trim();
+  if (name)   document.getElementById('inp-name').value   = name;
+  if (num)    document.getElementById('inp-number').value = num;
+  if (sim)    document.getElementById('inp-sim').value    = sim;
+  if (msgs) { document.getElementById('inp-messages').value = msgs; syncToPhone(); }
+  updateHeader();
+  closeImportModal();
+  log(`Manually imported: "${name || num || 'contact'}"`, 'g');
+}
+
+// ══ SHARE ══
+let _shareUrl = '';
+
+function buildShareUrl(chat) {
+  try {
+    const payload = JSON.stringify({
+      v: 1,
+      name: chat.name,
+      number: chat.number,
+      platform: chat.platform,
+      messages: chat.messages,
+      bubbles: chat.bubbles,
+      result: chat.result,
+      savedAt: chat.savedAt
+    });
+    const b64 = btoa(encodeURIComponent(payload).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode(parseInt(p1, 16))));
+    return location.href.split('#')[0] + '#share=' + b64;
+  } catch(e) { return ''; }
+}
+
+function openShareModal(chatId, e) {
+  if (e) e.stopPropagation();
+  const chats = getChats();
+  const chat = chatId ? chats.find(c => c.id === chatId) : null;
+
+  // If no specific chat, share current unsaved state
+  const target = chat || {
+    id: Date.now(),
+    name: document.getElementById('inp-name').value.trim() || document.getElementById('inp-number').value.trim() || 'Unknown contact',
+    number: document.getElementById('inp-number').value.trim(),
+    platform: currentPlatform,
+    messages: document.getElementById('inp-messages').value.trim(),
+    bubbles: Array.from(document.getElementById('chat-area').querySelectorAll('.bubble'))
+      .filter(b => b.id !== 'typing-indicator')
+      .map(b => {
+        const dir = b.classList.contains('out') ? 'out' : 'in';
+        let text = '';
+        b.childNodes.forEach(n => { if (n.nodeType === Node.TEXT_NODE) text += n.textContent; else if (n.nodeName !== 'DIV') text += n.textContent; });
+        return { dir, text: text.trim() };
+      }).filter(b => b.text),
+    result: lastResult,
+    savedAt: new Date().toISOString()
+  };
+
+  _shareUrl = buildShareUrl(target);
+  document.getElementById('share-url-input').value = _shareUrl;
+  document.getElementById('share-status').textContent = '';
+  document.getElementById('share-copy-btn').textContent = '📋 Copy';
+  const modal = document.getElementById('share-modal');
+  modal.style.display = 'flex';
+}
+
+function closeShareModal() {
+  document.getElementById('share-modal').style.display = 'none';
+}
+
+function copyShareLink() {
+  if (!_shareUrl) return;
+  navigator.clipboard.writeText(_shareUrl).then(() => {
+    document.getElementById('share-copy-btn').textContent = '✓ Copied!';
+    document.getElementById('share-status').textContent = 'Link copied to clipboard — paste it anywhere to share.';
+    setTimeout(() => {
+      document.getElementById('share-copy-btn').textContent = '📋 Copy';
+      document.getElementById('share-status').textContent = '';
+    }, 2500);
+  }).catch(() => {
+    document.getElementById('share-url-input').select();
+    document.getElementById('share-status').textContent = 'Press Ctrl+C / Cmd+C to copy.';
+  });
+}
+
+function shareViaWhatsApp() {
+  const msg = `🛡️ ScamShield Report\nView this scam analysis:\n${_shareUrl}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+function shareViaTelegram() {
+  window.open('https://t.me/share/url?url=' + encodeURIComponent(_shareUrl) + '&text=' + encodeURIComponent('🛡️ ScamShield — Check this scam report'), '_blank');
+}
+
+function shareViaEmail() {
+  window.open(`mailto:?subject=ScamShield%20Scam%20Report&body=I%20wanted%20to%20share%20this%20scam%20analysis%20with%20you%3A%0A%0A${encodeURIComponent(_shareUrl)}`, '_blank');
+}
+
+// ── On load: check if URL contains a shared chat ──
+function checkShareImport() {
+  const hash = location.hash;
+  if (!hash.startsWith('#share=')) return;
+  try {
+    const b64 = hash.slice(7);
+    const json = decodeURIComponent(atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+    const chat = JSON.parse(json);
+    if (!chat || !chat.v) return;
+
+    // Show import banner
+    const banner = document.createElement('div');
+    banner.style.cssText = 'position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--bg2);border:1px solid var(--accent);border-radius:12px;padding:14px 20px;font-family:var(--mono);font-size:12px;box-shadow:0 8px 32px rgba(0,0,0,0.4);display:flex;align-items:center;gap:12px;max-width:500px;width:90%;';
+    banner.innerHTML = `
+      <span style="font-size:20px;">📤</span>
+      <div style="flex:1;">
+        <div style="font-weight:700;color:var(--text);margin-bottom:3px;">Shared chat received</div>
+        <div style="color:var(--muted);">"${chat.name || 'Unknown contact'}" — import to view?</div>
+      </div>
+      <button id="import-yes" style="background:var(--accent);border:none;border-radius:7px;padding:7px 14px;font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;color:#000;">Import</button>
+      <button id="import-no" style="background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:7px 12px;font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--text);">Dismiss</button>
+    `;
+    document.body.appendChild(banner);
+
+    document.getElementById('import-yes').onclick = () => {
+      // Save and load the shared chat
+      const chats = getChats();
+      const imported = { ...chat, id: Date.now(), savedAt: new Date().toISOString() };
+      chats.unshift(imported);
+      saveChats(chats);
+      loadChat(imported.id);
+      banner.remove();
+      history.replaceState(null, '', location.pathname);
+      log(`Imported shared chat: "${chat.name}"`, 'g');
+    };
+    document.getElementById('import-no').onclick = () => {
+      banner.remove();
+      history.replaceState(null, '', location.pathname);
+    };
+  } catch(e) {
+    console.warn('Share import failed:', e);
+    history.replaceState(null, '', location.pathname);
+  }
+}
+</script>
+
+<!-- ══ NO-API ERROR MODAL ══ -->
+<div id="no-api-modal">
+  <div class="no-api-box">
+    <div class="no-api-icon">🔑</div>
+    <div class="no-api-title">API Key Required</div>
+    <div class="no-api-body">
+      <strong>ScamShield needs an API key to run AI analysis.</strong><br><br>
+      Without a key, AI scanning and AI-powered chat responses are disabled.<br><br>
+      To get started, scroll to the <strong>API Configuration</strong> section on the right panel, choose a provider (Claude, Gemini, or OpenRouter), paste your key, and hit <strong>Save</strong>.
+    </div>
+    <div class="no-api-footer">
+      <button class="btn btn-r" onclick="closeNoApiModal()">Dismiss</button>
+      <a href="https://console.anthropic.com" target="_blank" class="btn btn-b" style="text-decoration:none;">Get Claude key ↗</a>
+      <a href="https://openrouter.ai" target="_blank" class="btn btn-b" style="text-decoration:none;">OpenRouter (free) ↗</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MONITORING ALERT TOAST ══ -->
+<div id="mon-alert-toast">
+  <div class="toast-icon">🔍</div>
+  <div class="toast-body">
+    <div class="toast-title">AI Monitoring Complete</div>
+    <div class="toast-msg" id="mon-alert-msg">Monitoring session finished. Running final verdict scan now...</div>
+  </div>
+  <button class="toast-close" onclick="closeMonToast()" title="Dismiss">✕</button>
+</div>
+
+<!-- ══ FULL REPORT PAGE ══ -->
+<div id="full-report-overlay" style="display:none;position:fixed;inset:0;z-index:9998;background:var(--bg);overflow-y:auto;">
+  <div style="max-width:680px;margin:0 auto;padding:28px 24px 60px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+      <button onclick="closeFullReport()" style="background:var(--bg3);border:1px solid var(--border2);border-radius:9px;padding:8px 14px;font-family:var(--mono);font-size:12px;color:var(--text);cursor:pointer;">← Back</button>
+      <div style="flex:1;">
+        <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">full report</p>
+        <p style="font-size:20px;font-weight:700;letter-spacing:-0.02em;">ScamShield Analysis</p>
+      </div>
+      <span id="fr-badge" style="padding:4px 14px;border-radius:20px;font-family:var(--mono);font-size:13px;font-weight:500;">–</span>
+    </div>
+
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;">
+      <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">Risk Overview</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px;" id="fr-stat-grid"></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:5px;">
+        <span>Overall risk score</span><span id="fr-score-lbl">–</span>
+      </div>
+      <div style="background:var(--bg3);border-radius:6px;height:10px;overflow:hidden;">
+        <div id="fr-prog" style="height:10px;border-radius:6px;width:0%;transition:width 0.6s ease;"></div>
+      </div>
+    </div>
+
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;">
+      <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">AI Analysis & Verdict</p>
+      <p id="fr-verdict" style="font-size:14px;line-height:1.7;color:var(--text);">–</p>
+    </div>
+
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;">
+      <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">All red flags detected</p>
+      <div id="fr-flags" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div id="fr-escalation" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;">
+      <p style="font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">Escalation Protocol</p>
+      <div style="background:rgba(255,61,61,0.07);border:1px solid rgba(255,61,61,0.25);border-radius:10px;padding:14px;margin-bottom:10px;">
+        <p style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:6px;">🚫 Account Suspension Recommended</p>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5;font-family:var(--mono);">Account has crossed the community flag threshold. Messaging is disabled until the number calls WhatsApp Safety to verify their identity within 48 hours.</p>
+      </div>
+      <div style="background:rgba(0,230,118,0.07);border:1px solid rgba(0,230,118,0.25);border-radius:10px;padding:14px;">
+        <p style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:6px;">📞 Identity Verification Process</p>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5;font-family:var(--mono);">Legitimate users and businesses will contact the safety team within the allotted time. Those who do not will be permanently banned and reported to SAPS. Note: even verified accounts should never request OTPs, PINs, or upfront payments.</p>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button onclick="dismissWarning();closeFullReport();" style="flex:1;min-width:150px;padding:12px;border-radius:10px;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);color:var(--green);font-family:var(--mono);font-size:12px;cursor:pointer;">✅ I know this person</button>
+      <button onclick="closeFullReport();startMonitoring();" style="flex:1;min-width:150px;padding:12px;border-radius:10px;background:rgba(64,196,255,0.1);border:1px solid rgba(64,196,255,0.3);color:var(--blue);font-family:var(--mono);font-size:12px;cursor:pointer;">🔍 Monitor messages</button>
+      <button id="fr-suspend-btn" onclick="closeFullReport();tabSuspended();" style="display:none;flex:1;min-width:150px;padding:12px;border-radius:10px;background:rgba(255,61,61,0.12);border:1px solid rgba(255,61,61,0.3);color:var(--red);font-family:var(--mono);font-size:12px;cursor:pointer;">🚫 Flag for suspension</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
